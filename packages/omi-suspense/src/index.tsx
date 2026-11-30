@@ -39,6 +39,8 @@ define(
 
     isUninstalled = false
 
+    private taskVersion = 0
+
     uninstall() {
       this.isUninstalled = true
       if (this.timeout !== null) {
@@ -51,54 +53,61 @@ define(
      * @param imports - Array of import promises
      */
     async handleTasks(imports: Promise<unknown>[]) {
-      if (this.props.beforePending) {
-        await this.props.beforePending(this)
+      const version = ++this.taskVersion
+      const isCurrent = () => !this.isUninstalled && version === this.taskVersion
+      if (this.timeout !== null) {
+        clearTimeout(this.timeout)
+        this.timeout = null
       }
-      this.timeout !== null && clearTimeout(this.timeout)
-      let startTime = Date.now()
-      const tasks = [...imports]
-      if (this.props.data) {
-        try {
-          tasks.push(this.props.data())
-        } catch (error) {
-          // data() 同步抛错时当成一个 rejected task 交给下面的 Promise.all 统一处理，
-          // 否则异常会逃出 handleTasks：state 停在 pending、pending 事件不触发、
-          // fallback 永远不可达，而且留下一个未处理的 promise rejection
-          tasks.push(Promise.reject(error))
+
+      try {
+        if (this.props.beforePending) {
+          // A superseded run may never reach Promise.all after the hook.
+          for (const task of imports) void Promise.resolve(task).catch(() => {})
+          await this.props.beforePending(this)
+          if (!isCurrent()) return
         }
-      }
-      if (tasks.length === 0) {
-        this.state = 'resolve'
-        this.update()
-      } else {
+
+        const startTime = Date.now()
+        const tasks = [...imports]
+        if (this.props.data) {
+          try {
+            tasks.push(this.props.data())
+          } catch (error) {
+            tasks.push(Promise.reject(error))
+          }
+        }
+        if (tasks.length === 0) {
+          this.state = 'resolve'
+          this.update()
+          return
+        }
+
         this.state = 'pending'
         this.fire('pending')
-        // 立即更新，不然loading显示不出来
         this.update()
 
-        try {
-          const results = await Promise.all(tasks)
-          // 等待期间组件可能已经被移除，此时不再驱动状态和事件
-          if (this.isUninstalled) return
-          this.results = results
-          let endTime = Date.now() // 记录加载完成的时间
-          let elapsedTime = endTime - startTime // 计算已经过去的时间
-          const dt = this.props.minLoadingTime - elapsedTime
-          // 不加 setTimeout 导致白屏，esm 加载还没执行，3g网络白屏
-          this.timeout = setTimeout(() => {
-            this.state = 'resolve'
-            this.fire('resolve')
-            this.fire('loaded', results)
-            this.fire('data-loaded', results[results.length - 1])
-            this.update()
-          }, dt > 0 ? dt : 0)
-        } catch (error) {
-          console.error(error)
-          this.error = error
-          this.state = 'fallback'
-          this.fire('fallback', error)
+        const results = await Promise.all(tasks)
+        if (!isCurrent()) return
+        this.results = results
+        const delay = Math.max(0, this.props.minLoadingTime - (Date.now() - startTime))
+        // Allow pending module initialization to complete before exposing the results.
+        this.timeout = setTimeout(() => {
+          if (!isCurrent()) return
+          this.timeout = null
+          this.state = 'resolve'
+          this.fire('resolve')
+          this.fire('loaded', results)
+          this.fire('data-loaded', results[results.length - 1])
           this.update()
-        }
+        }, delay)
+      } catch (error) {
+        if (!isCurrent()) return
+        console.error(error)
+        this.error = error
+        this.state = 'fallback'
+        this.fire('fallback', error)
+        this.update()
       }
     }
 
