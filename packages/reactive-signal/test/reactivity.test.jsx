@@ -809,6 +809,27 @@ describe('error recovery', () => {
     expect(runs).toBe(3)
   })
 
+  it('should unsubscribe an effect that failed to be created', () => {
+    const input = signal(1)
+    const doubled = computed(() => input.value * 2)
+    const trigger = signal(0)
+    const updates = []
+
+    expect(() =>
+      effect(() => {
+        updates.push([trigger.value, doubled.value])
+        throw new Error('effect error')
+      }),
+    ).toThrow('effect error')
+
+    expect(() => {
+      trigger.value = 1
+      input.value = 2
+    }).not.toThrow()
+    expect(updates).toEqual([[0, 2]])
+    expect(doubled.value).toBe(4)
+  })
+
   it('should unsubscribe a computed that failed to be created', () => {
     const testSignal = signal(1)
 
