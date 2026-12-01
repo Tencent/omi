@@ -31,7 +31,7 @@ registerDirective('transition', (dom: DomType, options: TransitionOptions) => {
 
   observer.observe(dom, { attributes: true })
 
-  const onTransitionEnd = debounce(() => {
+  const completeTransition = debounce(() => {
     const show = getShowAttribute(dom)
     if (show) {
       options.afterEnter?.(dom)
@@ -42,6 +42,10 @@ registerDirective('transition', (dom: DomType, options: TransitionOptions) => {
     dom.classList.remove(`${name}-enter-active`)
     dom.classList.remove(`${name}-leave-active`)
   }, 0)
+
+  const onTransitionEnd = (event: Event) => {
+    if (event.composedPath()[0] === dom) completeTransition()
+  }
 
   // 移除旧的事件监听器
   if (dom['__onTransitionEnd']) {
