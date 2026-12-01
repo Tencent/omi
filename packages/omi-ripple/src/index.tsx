@@ -66,9 +66,18 @@ registerDirective('ripple', (el: RippleElement, options: { color: string }) => {
     // 添加涟漪到元素
     el.appendChild(ripple)
 
-    // 涟漪播放完移除
-    ripple.addEventListener('animationend', () => {
-      ripple.remove()
-    })
+    const removeRipple = () => ripple.remove()
+    ripple.addEventListener('animationend', removeRipple, { once: true })
+    ripple.addEventListener('animationcancel', removeRipple, { once: true })
+    const animations = ripple.getAnimations?.()
+    if (animations) {
+      if (!animations.length) removeRipple()
+      for (const animation of animations) {
+        // A pending animation can be cancelled before animationcancel is dispatched.
+        void animation.finished.then(removeRipple, removeRipple)
+      }
+    } else if (window.getComputedStyle(ripple).animationName === 'none') {
+      removeRipple()
+    }
   })
 })
