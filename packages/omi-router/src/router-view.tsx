@@ -89,7 +89,7 @@ export class RouterView extends Component<Props> {
   }
 
   replace(path: string) {
-    history.replaceState({}, '', path)
+    history.replaceState({}, '', this.isHashMode ? `#${path}` : path)
     this.matchAndRender(path)
   }
 
