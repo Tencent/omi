@@ -67,6 +67,28 @@ describe('o-ripple directive', () => {
     expect(ripples().length).toBe(0)
   })
 
+  it('removes a ripple whose animation is cancelled', () => {
+    target.click()
+    expect(ripples()).toHaveLength(1)
+
+    ripples()[0].dispatchEvent(new Event('animationcancel'))
+    expect(ripples()).toHaveLength(0)
+  })
+
+  it('does not leave a ripple when CSS disables the animation', () => {
+    const actualStyle = window.getComputedStyle
+    const style = jest.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      if (element.classList.contains('ripple')) return { animationName: 'none' }
+      return actualStyle.call(window, element)
+    })
+    try {
+      target.click()
+      expect(ripples()).toHaveLength(0)
+    } finally {
+      style.mockRestore()
+    }
+  })
+
   it('should not inject the stylesheet again when the directive is applied again', async () => {
     host.label = 'updated'
     host.update()
