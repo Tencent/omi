@@ -30,27 +30,35 @@ export function omiVueify(
 
       const formatAttrs = useUnwrapAndFormatAttrs(attrs);
 
-      // 处理事件监听
-      const omiEvents = Object.keys(attrs)
-        .filter(attrKey => attrKey.match(/^on[A-Za-z]/))
-        .map(oriEvent => oriEventToOmi(oriEvent));
-
-      // 存储事件处理函数的引用，以便正确移除
       const eventHandlers = new Map<string, (e: Event) => void>();
 
-      onMounted(() => {
-        // 添加事件监听
-        omiEvents.forEach((omiEvent) => {
-          const vueEvent = camelToKebab(omiEvent);
-          // 仅处理 kebab-case/单词 风格
-          if (!isKebabString(vueEvent) && omiEvent !== vueEvent) return;
+      const syncEventListeners = () => {
+        const element = elRef.value;
+        if (!element) return;
 
-          const handler = (e: Event) => {
-            emit(vueEvent, e);
-          };
-          eventHandlers.set(omiEvent, handler);
-          elRef.value?.addEventListener(omiEvent, handler);
+        const events = new Set(Object.keys(attrs)
+          .filter(attrKey => /^on[A-Za-z]/.test(attrKey))
+          .map(oriEventToOmi));
+
+        eventHandlers.forEach((handler, event) => {
+          if (events.has(event)) return;
+          element.removeEventListener(event, handler);
+          eventHandlers.delete(event);
         });
+
+        events.forEach(event => {
+          if (eventHandlers.has(event)) return;
+          const vueEvent = camelToKebab(event);
+          if (!isKebabString(vueEvent) && event !== vueEvent) return;
+
+          const handler = (e: Event) => emit(vueEvent, e);
+          eventHandlers.set(event, handler);
+          element.addEventListener(event, handler);
+        });
+      };
+
+      onMounted(() => {
+        syncEventListeners();
         // 处理函数参数传入
         Object.entries(formatAttrs.value).forEach(([key, value]) => {
           if (typeof value === 'function') {
@@ -72,6 +80,7 @@ export function omiVueify(
       })
 
       onUpdated(() => {
+        syncEventListeners();
         // Vue patches slot children after the Web Component has been updated.
         // Clear the published Omi children cache before asking it to re-read
         // the patched light-DOM children.
