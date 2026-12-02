@@ -177,6 +177,33 @@ describe('events', () => {
     expect(handleEvent).toHaveBeenCalledWith({ data: 'test' })
   })
 
+  it('updates listeners added and removed after mount', async () => {
+    const first = jest.fn()
+    const second = jest.fn()
+    const TestVue = omiVueify(nodeName, { methodNames: [] })
+    const TestWrapper = defineComponent({
+      props: { listener: Function },
+      setup(props) {
+        return () => h(TestVue, props.listener ? { onTestEvent: props.listener } : {})
+      }
+    })
+    const { container, rerender } = render(TestWrapper)
+    const button = container.querySelector(nodeName).shadowRoot.querySelector('#event-button')
+
+    await rerender({ listener: first })
+    button.click()
+    expect(first).toHaveBeenCalledTimes(1)
+
+    await rerender({ listener: second })
+    button.click()
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(1)
+
+    await rerender({ listener: null })
+    button.click()
+    expect(second).toHaveBeenCalledTimes(1)
+  })
+
   it('should clean up event listeners when component unmounts', async () => {
     const handleEvent = jest.fn()
     const TestVue = omiVueify(nodeName, { methodNames: [] })
