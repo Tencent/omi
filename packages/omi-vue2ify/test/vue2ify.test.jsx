@@ -427,6 +427,30 @@ describe('complex data types', () => {
 })
 
 describe('dynamic prop updates', () => {
+  it('clears callback props removed after mount', async () => {
+    const TestVue = omiVue2ify(nodeName)
+    const initial = jest.fn()
+    const replacement = jest.fn()
+    let parent
+    const { container } = render({
+      data: () => ({ callback: initial }),
+      mounted() { parent = this },
+      render(h) {
+        return h(TestVue, { attrs: this.callback ? { 'on-result-ready': this.callback } : {} })
+      }
+    })
+    const element = container.querySelector(nodeName)
+    expect(element.onResultReady).toBe(initial)
+
+    parent.callback = replacement
+    await Vue.nextTick()
+    expect(element.onResultReady).toBe(replacement)
+
+    parent.callback = null
+    await Vue.nextTick()
+    expect(element.onResultReady).toBeUndefined()
+  })
+
   it('should update Omi component when Vue component props change', async () => {
     const TestVue = omiVue2ify(nodeName, { methodNames: [] })
 
