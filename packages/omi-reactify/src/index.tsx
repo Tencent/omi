@@ -1,4 +1,4 @@
-import React, { Component, createRef, createElement, forwardRef } from 'react'
+import React, { Component, createElement, forwardRef, useMemo, useRef } from 'react'
 import ReactDOM from 'react-dom'
 import { createRoot } from 'react-dom/client'
 
@@ -143,8 +143,7 @@ const reactify = <T extends AnyProps = AnyProps>(
       super(props)
       this.eventHandlers = []
       this.slotRenderers = new Map()
-      const { innerRef } = props
-      this.ref = innerRef || createRef()
+      this.ref = props.innerRef
     }
 
     setEvent(event: string, val: EventListener) {
@@ -418,7 +417,7 @@ const reactify = <T extends AnyProps = AnyProps>(
       if (!this.ref.current) return
 
       Object.entries(this.props).forEach(([prop, val]) => {
-        if (['innerRef', 'children'].includes(prop)) return
+        if (['innerRef', 'bindRef', 'children'].includes(prop)) return
 
         // event handler
         if (typeof val === 'function' && prop.match(/^on[A-Za-z]/)) {
@@ -524,13 +523,29 @@ const reactify = <T extends AnyProps = AnyProps>(
           filteredProps[key] = val
         }
       })
-      return createElement(WC, { class: className, ...filteredProps, ref: this.ref }, children)
+      return createElement(WC, { class: className, ...filteredProps, ref: this.props.bindRef }, children)
     }
   }
 
-  return forwardRef<HTMLElement, AnyProps>((props, ref) =>
-    createElement(Reactify, { ...props, innerRef: ref })
-  ) as React.ForwardRefExoticComponent<
+  return forwardRef<HTMLElement, AnyProps>((props, ref) => {
+    const innerRef = useRef<HTMLElement | null>(null)
+    const bindRef = useMemo(() => (element: HTMLElement | null) => {
+      innerRef.current = element
+      if (typeof ref === 'function') {
+        const cleanup: unknown = ref(element)
+        if (typeof cleanup === 'function') {
+          return () => {
+            innerRef.current = null
+            cleanup()
+          }
+        }
+      } else if (ref) {
+        ref.current = element
+      }
+      return undefined
+    }, [ref])
+    return createElement(Reactify, { ...props, innerRef, bindRef })
+  }) as React.ForwardRefExoticComponent<
     Omit<T, 'ref'> & React.RefAttributes<HTMLElement | undefined>
   >
 }
