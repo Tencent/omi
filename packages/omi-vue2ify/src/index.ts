@@ -69,6 +69,22 @@ function processAttrs(attrs: Record<string, any>) {
   return { normalAttrs, objectAttrs, functionAttrs }
 }
 
+function syncFunctionAttrs(
+  element: HTMLElement,
+  previous: ComponentData['processedFunctions'],
+  next: ComponentData['processedFunctions'],
+) {
+  previous.forEach((fn, key) => {
+    if (next.has(key)) return
+    if ((element as any)[key] === fn) delete (element as any)[key]
+    previous.delete(key)
+  })
+  next.forEach((fn, key) => {
+    (element as any)[key] = fn
+    previous.set(key, fn)
+  })
+}
+
 // ============ 主函数 ============
 /**
  * 将 Omi Web Component 转换为 Vue 2 组件
@@ -151,17 +167,13 @@ export function omiVue2ify(
 
       // 设置函数属性和对象属性
       const { objectAttrs, functionAttrs } = processAttrs(this.$attrs)
+      syncFunctionAttrs(elRef, this.processedFunctions, functionAttrs)
 
       // 对象属性通过 DOM 属性传递
       objectAttrs.forEach((value: any, key: string) => {
         (elRef as any)[key] = value
       })
 
-      // 函数属性
-      functionAttrs.forEach((fn: (...args: any[]) => any, key: string) => {
-        (elRef as any)[key] = fn
-        this.processedFunctions.set(key, fn)
-      })
 
       // 暴露方法到组件实例
       if (methodNames.length > 0) {
@@ -178,14 +190,12 @@ export function omiVue2ify(
 
       // 更新对象属性
       const { objectAttrs, functionAttrs } = processAttrs(this.$attrs)
+      syncFunctionAttrs(elRef, this.processedFunctions, functionAttrs)
 
       objectAttrs.forEach((value: any, key: string) => {
         (elRef as any)[key] = value
       })
 
-      functionAttrs.forEach((fn: (...args: any[]) => any, key: string) => {
-        (elRef as any)[key] = fn
-      })
     },
 
     beforeDestroy(this: OmiComponent) {
