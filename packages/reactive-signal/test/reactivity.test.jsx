@@ -1,4 +1,4 @@
-import { signal, computed, effect, batch, setActiveComponent, clearActiveComponent } from '@/index'
+import { signal, computed, effect, batch, setActiveComponent, clearActiveComponent, signalObject } from '@/index'
 
 describe('signal', () => {
 
@@ -823,5 +823,22 @@ describe('error recovery', () => {
     expect(() => {
       testSignal.value = 2
     }).not.toThrow()
+  })
+})
+
+describe('signalObject', () => {
+  it('wraps enumerable string and symbol keys as signals', () => {
+    const count = Symbol('count')
+    const hidden = Symbol('hidden')
+    const initial = { label: 'items', [count]: 2 }
+    Object.defineProperty(initial, hidden, { value: 5 })
+    const state = signalObject(initial)
+    const total = computed(() => state[count].value * 2)
+
+    expect(state.label.peek()).toBe('items')
+    expect(total.peek()).toBe(4)
+    expect(Object.getOwnPropertySymbols(state)).toEqual([count])
+    state[count].value = 3
+    expect(total.peek()).toBe(6)
   })
 })
