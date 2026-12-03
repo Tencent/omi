@@ -40,7 +40,8 @@ export function diff(
     // when first starting the diff, check if we're diffing an SVG or within an SVG
     isSvgMode =
       parent != null &&
-      (parent as Element as SVGElement).ownerSVGElement !== undefined
+      parent.namespaceURI === 'http://www.w3.org/2000/svg' &&
+      parent.localName !== 'foreignObject'
 
     // hydration is indicated by the existing element to be diffed not having a prop cache
     // hydrating = dom != null && !('prevProps' in dom)
