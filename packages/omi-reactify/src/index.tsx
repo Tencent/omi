@@ -104,6 +104,8 @@ const styleObjectToString = (style: any) => {
   return Object.entries(style)
     .filter(([, value]) => value != null && value !== '') // 过滤无效值
     .map(([key, value]) => {
+      if (key.startsWith('--')) return `${key}:${value};`
+
       // 转换驼峰式为连字符格式
       const cssKey = key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
 
