@@ -197,7 +197,13 @@ const reactify = <T extends AnyProps = AnyProps>(
 
         const renderSlot = (params?: any) => {
           const reactNode = val(params)
-          return this.renderReactNodeToSlot(reactNode, slotName)
+          if (!isValidReactNode(reactNode)) {
+            this.cleanupSlotRenderer(slotName)
+          } else if (this.slotRenderers.has(slotName)) {
+            this.updateSlotContent(slotName, reactNode)
+          } else {
+            this.renderReactNodeToSlot(reactNode, slotName)
+          }
         }
         webComponent[prop] = renderSlot
         // 函数类型处理完成后立即移除标记
@@ -259,11 +265,11 @@ const reactify = <T extends AnyProps = AnyProps>(
       if (existingContainer && isValidReactNode(reactNode)) {
         // 在现有容器中重新渲染webc的slot
         try {
-          if (React.isValidElement(reactNode)) {
+          if (React.isValidElement(reactNode) || Array.isArray(reactNode) || rootCache.has(existingContainer)) {
             const renderer = createRenderer(existingContainer)
-            renderer.render(reactNode)
-          } else if (typeof reactNode === 'string' || typeof reactNode === 'number') {
-            existingContainer.textContent = String(reactNode)
+            renderer.render(React.isValidElement(reactNode) ? reactNode : createElement(React.Fragment, null, reactNode))
+          } else {
+            existingContainer.textContent = typeof reactNode === 'boolean' ? '' : String(reactNode)
           }
         } catch (error) {
           console.warn('[reactify] Error updating slot content:', error)
@@ -373,7 +379,8 @@ const reactify = <T extends AnyProps = AnyProps>(
         } else if (typeof reactNode === 'string' || typeof reactNode === 'number') {
           container.textContent = String(reactNode)
           cleanupFn = () => {
-            container.textContent = ''
+            if (rootCache.has(container)) createRenderer(container).unmount()
+            else container.textContent = ''
           }
         } else if (Array.isArray(reactNode)) {
           try {
@@ -405,6 +412,8 @@ const reactify = <T extends AnyProps = AnyProps>(
         Promise.resolve().then(() => {
           if (cleanupFn) {
             cleanupFn()
+          } else if (rootCache.has(container)) {
+            createRenderer(container).unmount()
           }
           if (container.parentNode) {
             container.parentNode.removeChild(container)
