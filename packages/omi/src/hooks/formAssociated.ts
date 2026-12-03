@@ -33,12 +33,10 @@ export default {
   },
   initial: (self: FormAssociatedComponent) => {
     // 返回表单元素的值，格式为 [name, value]
-    if (!self.getFieldValue) {
+    if (!self.getFieldValue || self.getFieldValue === FormAssociatedComponent.prototype.getFieldValue) {
       self.getFieldValue = function () {
         const values: Record<string, any> = {}
-        self._inputs = self.shadowRoot?.querySelectorAll(
-          'input',
-        ) as unknown as HTMLInputElement[]
+        self._inputs = Array.from(self.shadowRoot?.querySelectorAll('input') ?? [])
         self._inputs.forEach((input) => {
           values[input.name] = input.value
         })
@@ -55,7 +53,7 @@ export default {
         })
       }
     }
-    if (!self.handleFormData) {
+    if (!self.handleFormData || self.handleFormData === FormAssociatedComponent.prototype.handleFormData) {
       self.handleFormData = function ({ formData }) {
         if (formData) {
           const values = self.getFieldValue()
