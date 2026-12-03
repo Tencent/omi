@@ -441,8 +441,9 @@ const reactify = <T extends AnyProps = AnyProps>(
 
           // 将react组件的prop当做slot处理
           // 1. 检查webc中shadow dom是否存在该slot
-          let hasSlotInDOM =
-            this.ref.current?.shadowRoot?.querySelector(`slot[name="${possibleSlotName}"]`) !== null
+          let hasSlotInDOM = Boolean(
+            this.ref.current?.shadowRoot?.querySelector(`slot[name="${possibleSlotName}"]`)
+          )
 
           // 2. 检查是否配置了动态slot白名单
           if (!hasSlotInDOM && dynamicSlotConfig[WC]) {
