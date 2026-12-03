@@ -47,9 +47,7 @@ export default {
     }
     if (!self.resetFieldValue) {
       self.resetFieldValue = function () {
-        self._inputs = self.shadowRoot?.querySelectorAll(
-          'input',
-        ) as unknown as HTMLInputElement[]
+        self._inputs = Array.from(self.shadowRoot?.querySelectorAll('input') ?? [])
         self._inputs.forEach((input) => {
           input.value = ''
         })
