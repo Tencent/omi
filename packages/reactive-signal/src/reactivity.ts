@@ -304,13 +304,13 @@ export type SignalObject<T> = {
 }
 
 export function signalObject<T>(initialValues: T): SignalObject<T> {
-  const signals = Object.entries(initialValues as object).reduce(
-    (acc, [key, value]) => {
-      acc[key] = signal<T[keyof T]>(value as T[keyof T])
-      return acc
-    },
-    {} as { [key: string]: Signal<T[keyof T]> },
+  const source = initialValues as Record<PropertyKey, T[keyof T]>
+  const symbols = Object.getOwnPropertySymbols(source).filter((key) =>
+    Object.prototype.propertyIsEnumerable.call(source, key),
   )
+  const keys = [...Object.keys(source), ...symbols]
 
-  return signals as SignalObject<T>
+  return Object.fromEntries(
+    keys.map((key) => [key, signal(source[key])]),
+  ) as SignalObject<T>
 }
