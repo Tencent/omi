@@ -90,3 +90,15 @@ test('renders nested fragment arrays in child order', () => {
     '<div><span>first</span><span>second</span><span>third</span></div>',
   )
 })
+
+test('creates VNodes from shared attributes without modifying them', () => {
+  const attributes = Object.freeze({ className: 'shared', children: ['first'] })
+  const parent = document.createElement('div')
+
+  render(h('div', attributes), parent)
+  render(h('div', attributes, 'second'), parent)
+  expect(parent.innerHTML).toBe(
+    '<div class="shared">first</div><div class="shared">second</div>',
+  )
+  expect(attributes).toEqual({ className: 'shared', children: ['first'] })
+})

@@ -46,6 +46,7 @@ export function createElement(
 
   // jsx 嵌套的元素自动忽略  attrs
   if (attributes) {
+    if (!Object.isExtensible(attributes)) attributes = { ...attributes }
     if (typeof attributes.ignoreAttrs !== 'boolean') {
       attributes.ignoreAttrs = true
     }
