@@ -56,6 +56,23 @@ describe('o-ripple directive', () => {
     expect(ripples()[0].style.backgroundColor).toBe('red')
   })
 
+  it('uses the center for a non-pointer click and keeps pointer coordinates', () => {
+    Object.defineProperties(target, {
+      clientWidth: { value: 100 },
+      clientHeight: { value: 40 },
+    })
+    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue({ left: 80, top: 40 })
+
+    target.click()
+    expect(ripples()[0].style.left).toBe('0px')
+    expect(ripples()[0].style.top).toBe('-30px')
+    finishRippleAnimations()
+
+    target.dispatchEvent(new MouseEvent('click', { detail: 1, clientX: 100, clientY: 50 }))
+    expect(ripples()[0].style.left).toBe('-30px')
+    expect(ripples()[0].style.top).toBe('-40px')
+  })
+
   it('should remove the ripple when its animation ends', async () => {
     target.click()
     await tick()
