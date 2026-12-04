@@ -89,7 +89,7 @@ export class RouterView extends Component<Props> {
   }
 
   replace(path: string) {
-    history.replaceState({}, '', path)
+    history.replaceState({}, '', this.isHashMode ? `#${path}` : path)
     this.matchAndRender(path)
   }
 
@@ -106,6 +106,29 @@ export class RouterView extends Component<Props> {
   }
 
   private matchAndRender(path: string) {
+    // 查询参数与哈希是 URL 的一部分，不依赖是否命中某条路由：
+    // 每次导航都先解析，否则未注册的路径会留下上一次的陈旧值。
+    const searchParams = new URLSearchParams(this.getQueryPath())
+    this.query = {}
+    Array.from(searchParams.entries()).forEach(([key, value]) => {
+      this.query[key] = value
+    })
+    this.hash = window.location.hash
+
+    // 全局前置守卫同样作用于每一次导航，而不是只在命中路由时执行。
+    if (this.beforeEachCallback) {
+      const shouldProceed = this.beforeEachCallback({ path }, { path: window.location.pathname })
+      if (shouldProceed === false) {
+        return
+      } else if (typeof shouldProceed === 'string') {
+        this.push(shouldProceed)
+        return
+      } else if (typeof shouldProceed === 'object') {
+        this.push(shouldProceed.path)
+        return
+      }
+    }
+
     for (const route of this.routes) {
       const match = route.regex?.exec(path)
       if (match) {
@@ -117,18 +140,6 @@ export class RouterView extends Component<Props> {
             window.location.href = window.location.origin + newPath
           }
           return
-        }
-        if (this.beforeEachCallback) {
-          const shouldProceed = this.beforeEachCallback({ path }, { path: window.location.pathname })
-          if (shouldProceed === false) {
-            return
-          } else if (typeof shouldProceed === 'string') {
-            this.push(shouldProceed)
-            return
-          } else if (typeof shouldProceed === 'object') {
-            this.push(shouldProceed.path)
-            return
-          }
         }
         if (route.beforeEnter) {
           const shouldProceed = route.beforeEnter({ path }, { path: window.location.pathname })
@@ -142,23 +153,14 @@ export class RouterView extends Component<Props> {
         route.keys?.forEach((key, index) => {
           this.params![key.name]! = match[index + 1]
         })
-
-        // 解析查询参数
-        const params = new URLSearchParams(this.getQueryPath())
-        this.query = {}
-        Array.from(params.entries()).forEach(([key, value]) => {
-          this.query[key] = value
-        })
-        // 获取哈希值
-        this.hash = window.location.hash
-
-        if (this.afterEachCallback) {
-          this.afterEachCallback({ path }, { path: window.location.pathname })
-        }
-        this.update()
         break
       }
     }
+
+    if (this.afterEachCallback) {
+      this.afterEachCallback({ path }, { path: window.location.pathname })
+    }
+    this.update()
   }
 
   render() {

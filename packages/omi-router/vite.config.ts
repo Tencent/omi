@@ -30,7 +30,6 @@ export default defineConfig({
   plugins: [dts()],
   esbuild: {
     jsxFactory: 'h',
-    jsxFragment: 'h.f',
-    jsxInject: `import { h } from 'omi'`
+    jsxFragment: 'h.f'
   }
 })

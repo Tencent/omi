@@ -1,4 +1,4 @@
-import { render } from 'omi'
+import { h, render } from 'omi'
 import './router-view'
 import { Route, RouterView } from './router-view'
 
@@ -23,10 +23,23 @@ export class Router {
     )
   }
 
-  params: Record<string, unknown> = {}
-  query: Record<string, unknown> = {}
-  hash: string = ''
-  currentRoute: Route | null = null
+  // 这些状态由 router-view 在每次导航时写入，Router 只做读取转发；
+  // 之前这里各自初始化成空值且从不赋值，导致 router.params / router.query 永远是空的。
+  get params(): Record<string, unknown> {
+    return this.el.params
+  }
+
+  get query(): Record<string, unknown> {
+    return this.el.query
+  }
+
+  get hash(): string {
+    return this.el.hash
+  }
+
+  get currentRoute(): Route | null {
+    return this.el.currentRoute
+  }
 
   beforeEach(callback: Function) {
     this.el.beforeEach(callback)
