@@ -181,7 +181,27 @@ export class Computed<T> {
     }
   }
 
+  /**
+   * Whether this computed reaches `target` through its own dependencies.
+   * Used to reject a dependency edge that would close a cycle.
+   */
+  private dependsOn(target: Computed<unknown>, seen: Set<Computed<unknown>> = new Set()): boolean {
+    if ((this as unknown as Computed<unknown>) === target) return true
+    if (seen.has(this as unknown as Computed<unknown>)) return false
+    seen.add(this as unknown as Computed<unknown>)
+    for (const dep of this.dependencies) {
+      if (dep instanceof Computed && dep.dependsOn(target, seen)) return true
+    }
+    return false
+  }
+
   addDependency(dep: Signal<unknown> | Computed<unknown>): void {
+    // Computeds that depend on each other can never settle: each recompute feeds
+    // the other, and the notification pass stops after one round, leaving
+    // silently wrong values. Reject the edge that would close such a cycle.
+    if (dep instanceof Computed && dep.dependsOn(this as unknown as Computed<unknown>)) {
+      throw new Error('Circular dependency detected in computed')
+    }
     this.dependencies.add(dep)
     // 订阅重新计算
     dep.subscribe(this.recompute as unknown as Subscriber)
