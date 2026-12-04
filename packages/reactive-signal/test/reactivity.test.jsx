@@ -700,6 +700,23 @@ describe('Advanced Features and Edge Cases', () => {
     }).not.toThrow()
   })
 
+  it('should reject the dependency edge that closes a computed cycle', () => {
+    const enabled = signal(true)
+    let c1, c2
+
+    c1 = computed(() => (enabled.value ? 1 : c2.value + 1))
+    c2 = computed(() => c1.value + 1)
+
+    // assert on the message, not just on "something threw": an unrelated leaked
+    // error must not be able to make this pass
+    expect(() => {
+      enabled.value = false
+    }).toThrow('Circular dependency detected in computed')
+
+    // the cycle must be rejected before the wrong values can be observed
+    expect(() => c1.value).toThrow('Circular dependency detected in computed')
+  })
+
   it('should not trigger updates when the value has not changed', () => {
     const count = signal(0)
     let effectTimes = 0
