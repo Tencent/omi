@@ -1,4 +1,13 @@
-import { h, defineComponent, ref, onMounted, onBeforeUnmount, onUpdated, watch, isRef, isReactive, toRaw } from 'vue';
+import { h, defineComponent, ref, onMounted, onBeforeUnmount, onUpdated, watch, isRef, isReactive, toRaw, cloneVNode, Fragment, isVNode, type VNode } from 'vue';
+
+function assignSlot(vnode: VNode, name: string): VNode {
+  if (vnode.type === Fragment && Array.isArray(vnode.children)) {
+    return h(Fragment, vnode.props, vnode.children.map((child) =>
+      isVNode(child) ? assignSlot(child, name) : child
+    ));
+  }
+  return cloneVNode(vnode, { slot: name });
+}
 
 export function omiVueify(
   tagName: string,
@@ -96,23 +105,7 @@ export function omiVueify(
         // 具名 slot
         Object.keys(slots).forEach((key) => {
           if (key === 'default') return;
-          const vnodes = slots[key]?.();
-          // 给每个 vnode 添加 slot 属性
-          if (vnodes) {
-            vnodes.forEach((vnode) => {
-              // 兼容 Fragment
-              if (Array.isArray(vnode)) {
-                vnode.forEach((vn) => {
-                  if (vn && typeof vn === 'object') {
-                    vn.props = { ...(vn.props || {}), slot: key };
-                  }
-                });
-              } else if (vnode && typeof vnode === 'object') {
-                vnode.props = { ...(vnode.props || {}), slot: key };
-              }
-              children.push(vnode);
-            });
-          }
+          children.push(...(slots[key]?.() ?? []).map((vnode) => assignSlot(vnode, key)));
         });
 
         return h(
