@@ -285,16 +285,19 @@ export function batch(fn: () => void): void {
     // 而且会把 isBatching 置回 false，导致外层后续的赋值不再被批量处理。
     if (batchDepth === 0) {
       isBatching = false
-      pendingSubscribers.forEach((callback) => {
-        if (!callback.done) {
-          callback.done = true
-          callback()
-        }
-      })
-      pendingSubscribers.forEach((callback) => {
-        callback.done = false
-      })
-      pendingSubscribers.clear()
+      try {
+        pendingSubscribers.forEach((callback) => {
+          if (!callback.done) {
+            callback.done = true
+            callback()
+          }
+        })
+      } finally {
+        pendingSubscribers.forEach((callback) => {
+          callback.done = false
+        })
+        pendingSubscribers.clear()
+      }
     }
   }
 }
