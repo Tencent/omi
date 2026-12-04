@@ -270,25 +270,19 @@ describe('slots', () => {
     expect(html()).toContain('Named Slot')
   })
   
-  it('should handle Fragment in slots', () => {
+  it('should assign nested Vue Fragment children to the named slot', () => {
     const TestVue = omiVueify(nodeName, { methodNames: [] })
-    
-    const FragmentComponent = defineComponent({
-      components: {
-        TestComponent: TestVue
-      },
-      template: `
-        <test-component>
-          <div class="fragment-item-1">Fragment Item 1</div>
-          <div class="fragment-item-2">Fragment Item 2</div>
-        </test-component>
-      `
-    })
-    
-    const { html } = render(FragmentComponent)
-    
-    expect(html()).toContain('Fragment Item 1')
-    expect(html()).toContain('Fragment Item 2')
+    const { container } = render(defineComponent({
+      setup: () => () => h(TestVue, null, {
+        named: () => h(Fragment, { key: 'group' }, [
+          h('span', 'First'),
+          h(Fragment, null, [h('span', 'Second')]),
+        ]),
+      }),
+    }))
+
+    const slot = container.querySelector(nodeName).shadowRoot.querySelector('slot[name="named"]')
+    expect(slot.assignedElements().map((element) => element.textContent)).toEqual(['First', 'Second'])
   })
 
   it('should update an Omi component when a named slot is added', async () => {
