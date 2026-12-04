@@ -192,44 +192,44 @@ describe('provide-inject', () => {
   })
 
   // 注释掉极端/高阶用例
-  // it('多级嵌套 provide/inject 的覆盖与合并', () => {
-  //   define(
-  //     'grand-parent',
-  //     class extends Component {
-  //       provide = { name: 'omi', level: 1 }
-  //       render() {
-  //         return <parent-el />
-  //       }
-  //     },
-  //   )
-  //   define(
-  //     'parent-el',
-  //     class extends Component {
-  //       provide = { level: 2 }
-  //       render() {
-  //         return <child-el />
-  //       }
-  //     },
-  //   )
-  //   define(
-  //     'child-el',
-  //     class extends Component {
-  //       inject = ['name', 'level']
-  //       render() {
-  //         return (
-  //           <div>
-  //             {this.injection.name}-{this.injection.level}
-  //           </div>
-  //         )
-  //       }
-  //     },
-  //   )
-  //   render(<grand-parent />, parentElement)
-  //   expect(
-  //     parentElement.firstChild.shadowRoot.firstChild.shadowRoot.firstChild
-  //       .shadowRoot.innerHTML,
-  //   ).toBe('<div>omi-2</div>')
-  // })
+  it('resolves each injected key from its nearest provider', () => {
+    define(
+      'grand-parent',
+      class extends Component {
+        provide = { name: 'omi', level: 1 }
+        render() {
+          return <parent-el />
+        }
+      },
+    )
+    define(
+      'parent-el',
+      class extends Component {
+        provide = { level: 2 }
+        render() {
+          return <child-el />
+        }
+      },
+    )
+    define(
+      'child-el',
+      class extends Component {
+        inject = ['name', 'level']
+        render() {
+          return (
+            <div>
+              {this.injection.name}-{this.injection.level}
+            </div>
+          )
+        }
+      },
+    )
+    render(<grand-parent />, parentElement)
+    expect(
+      parentElement.firstChild.shadowRoot.firstChild.shadowRoot.firstChild
+        .shadowRoot.innerHTML,
+    ).toBe('<div>omi-2</div>')
+  })
 
   // it('inject 动态变更时的响应性', () => {
   //   let child
