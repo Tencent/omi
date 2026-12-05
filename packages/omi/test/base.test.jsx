@@ -586,6 +586,44 @@ describe('Component 极端与高阶场景补充测试', () => {
     expect(parentElement.firstChild.shadowRoot.innerHTML).toBe('<div>2</div>')
   })
 
+  it('can queue another update after an update throws', async () => {
+    class RecoverableUpdate extends Component {
+      beforeUpdate() {
+        if (this.props.fail) throw new Error('update failed')
+      }
+
+      render({ text }) {
+        return <div>{text}</div>
+      }
+    }
+
+    const node = genNode()
+    define(node.name, RecoverableUpdate)
+    const element = render(<node.name text="original" />, parentElement)
+    const afterMount = Promise.resolve()
+    await afterMount
+
+    let update
+    const resolved = jest.spyOn(Promise, 'resolve').mockReturnValueOnce({
+      then: (callback) => {
+        update = callback
+      },
+    })
+    try {
+      element.props.fail = true
+      element.queuedUpdate()
+      expect(update).toThrow('update failed')
+    } finally {
+      resolved.mockRestore()
+    }
+
+    element.props.fail = false
+    element.props.text = 'recovered'
+    element.queuedUpdate()
+    await Promise.resolve()
+    expect(element.shadowRoot.textContent).toBe('recovered')
+  })
+
   // 注释掉极端/高阶用例
   // it('属性反射 reflectProps 行为', () => {
   //   class Ele extends Component {
