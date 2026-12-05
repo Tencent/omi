@@ -449,8 +449,11 @@ export class Component<State = any> extends HTMLElement {
     if (!this.updateQueued) {
       this.updateQueued = true
       Promise.resolve().then(() => {
-        this.update()
-        this.updateQueued = false
+        try {
+          this.update()
+        } finally {
+          this.updateQueued = false
+        }
       })
     }
   }
