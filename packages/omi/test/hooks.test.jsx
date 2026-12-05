@@ -139,15 +139,18 @@ describe('formAssociated hook', () => {
     })
 
     it('should create getFieldValue method that extracts input values', () => {
-      const mockInputs = [
-        { name: 'field1', value: 'value1' },
-        { name: 'field2', value: 'value2' },
-      ]
+      const shadowRoot = document.createElement('div').attachShadow({ mode: 'open' })
+      shadowRoot.innerHTML = [
+        '<input name="field1" value="value1">',
+        '<input type="checkbox" name="field2" value="value2" checked>',
+        '<input value="unnamed">',
+        '<input name="disabled" value="ignore" disabled>',
+        '<input type="checkbox" name="unchecked" value="ignore">',
+        '<input type="radio" name="unselected" value="ignore">',
+      ].join('')
 
       const mockComponent = {
-        shadowRoot: {
-          querySelectorAll: jest.fn().mockReturnValue(mockInputs),
-        },
+        shadowRoot,
         attachInternals: jest.fn().mockReturnValue({}),
       }
 

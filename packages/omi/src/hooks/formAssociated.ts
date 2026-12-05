@@ -40,6 +40,9 @@ export default {
           'input',
         ) as unknown as HTMLInputElement[]
         self._inputs.forEach((input) => {
+          if (!input.name || input.matches(':disabled')) return
+          if ((input.type === 'checkbox' || input.type === 'radio') && !input.checked)
+            return
           values[input.name] = input.value
         })
         return values
