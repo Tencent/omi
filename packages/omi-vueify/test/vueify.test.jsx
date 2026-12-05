@@ -1,5 +1,5 @@
 import { render } from '@testing-library/vue'
-import { defineComponent, nextTick, Fragment, h } from 'vue'
+import { defineComponent, nextTick, Fragment, h, reactive } from 'vue'
 import { define, Component, h as hOmi } from 'omi'
 import { omiVueify } from '../src'
 
@@ -457,7 +457,7 @@ describe('complex data types', () => {
       methodNames: ['getComplexData'] 
     })
     
-    const complexData = { nested: { value: 'test' }, array: [1, 2, 3] }
+    const complexData = reactive({ nested: { value: 'test', date: new Date(0) }, array: [1, 2, 3] })
     let retrievedData = null
     
     const { container } = render(defineComponent({
@@ -477,6 +477,7 @@ describe('complex data types', () => {
     expect(webComponent).not.toBeNull()
     expect(retrievedData).toEqual(complexData)
     expect(retrievedData.nested.value).toBe('test')
+    expect(retrievedData.nested.date.getTime()).toBe(0)
     expect(retrievedData.array).toEqual([1, 2, 3])
   })
 }) 
