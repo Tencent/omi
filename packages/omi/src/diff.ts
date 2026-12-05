@@ -26,8 +26,8 @@ export function diff(
   component: Component | null,
   updateSelf: boolean,
 ): ExtendedElement | ExtendedElement[] | null {
-  // first render return undefined
-  if (!dom && !vnode) return null
+  // A first render of numeric zero still needs a text node.
+  if (!dom && !vnode && vnode !== 0) return null
 
   // fix repeated rendering
   if (component && (component.constructor as typeof Component).isLightDOM) {
