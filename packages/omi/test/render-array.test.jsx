@@ -17,6 +17,20 @@ describe('render array', () => {
     parentElement = null
   })
 
+  it('renders zero at the root and from a component', () => {
+    const root = render(0, parentElement)
+    expect(root.nodeValue).toBe('0')
+    expect(parentElement.textContent).toBe('0')
+
+    define('zero-result-fixture', class extends Component {
+      render() {
+        return 0
+      }
+    })
+    const component = render(<zero-result-fixture />, parentElement)
+    expect(component.shadowRoot.textContent).toBe('0')
+  })
+
   it('render array 1', async () => {
     define(
       'my-element11',
