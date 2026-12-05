@@ -35,6 +35,25 @@ describe('dom', () => {
     )
   })
 
+  it('treats true as an empty child when updating an existing element', () => {
+    class BooleanChild extends Component {
+      render({ loaded }) {
+        return <div>{loaded || <span>Loading</span>}<strong>Content</strong></div>
+      }
+    }
+
+    const node = genNode()
+    define(node.name, BooleanChild)
+    const instance = render(<node.name loaded={false} />, parentElement)
+    const content = instance.shadowRoot.querySelector('strong')
+    expect(instance.shadowRoot.textContent).toBe('LoadingContent')
+
+    instance.props.loaded = true
+    instance.update()
+    expect(instance.shadowRoot.textContent).toBe('Content')
+    expect(instance.shadowRoot.querySelector('strong')).toBe(content)
+  })
+
   it('createRef', () => {
     class Ele extends Component {
       myRef = createRef()
