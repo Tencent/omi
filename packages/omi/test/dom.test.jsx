@@ -35,6 +35,30 @@ describe('dom', () => {
     )
   })
 
+  it('preserves explicit false ARIA states on native elements', () => {
+    class AriaToggle extends Component {
+      render({ expanded }) {
+        return <button aria-expanded={expanded} disabled={expanded} />
+      }
+    }
+
+    const node = genNode()
+    define(node.name, AriaToggle)
+    const instance = render(<node.name expanded={false} />, parentElement)
+    const button = instance.shadowRoot.querySelector('button')
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect(button.disabled).toBe(false)
+
+    instance.props.expanded = true
+    instance.update()
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(button.disabled).toBe(true)
+
+    instance.props.expanded = undefined
+    instance.update()
+    expect(button.hasAttribute('aria-expanded')).toBe(false)
+  })
+
   it('createRef', () => {
     class Ele extends Component {
       myRef = createRef()
