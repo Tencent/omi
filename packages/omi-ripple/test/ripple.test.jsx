@@ -8,9 +8,10 @@ define(
   class extends Component {
     color = 'red'
     label = 'ripple'
+    enabled = true
     render() {
       return (
-        <button id='target' o-ripple={{ color: this.color }}>
+        <button id='target' o-ripple={this.enabled ? { color: this.color } : undefined}>
           {this.label}
         </button>
       )
@@ -89,6 +90,22 @@ describe('o-ripple directive', () => {
     target.click()
     await tick()
 
+    expect(ripples().length).toBe(1)
+  })
+
+  it('stops animating after removal and resumes when reapplied', async () => {
+    host.enabled = false
+    host.update()
+    await tick()
+    target.click()
+    await tick()
+    expect(ripples().length).toBe(0)
+
+    host.enabled = true
+    host.update()
+    await tick()
+    target.click()
+    await tick()
     expect(ripples().length).toBe(1)
   })
 

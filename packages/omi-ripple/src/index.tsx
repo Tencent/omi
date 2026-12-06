@@ -10,7 +10,7 @@ interface RippleElement extends HTMLElement {
 registerDirective('ripple', (el: RippleElement, options: { color: string }) => {
   // 组件重渲染会让指令再执行一次：这里只更新配置，不重复插样式、不重复绑监听
   el.__omiRippleOptions = options
-  if (el.__omiRippleBound) {
+  if (!options || el.__omiRippleBound) {
     return
   }
   el.__omiRippleBound = true
@@ -44,6 +44,7 @@ registerDirective('ripple', (el: RippleElement, options: { color: string }) => {
   }
 
   el.addEventListener('click', (event: MouseEvent) => {
+    if (!el.__omiRippleOptions) return
     // 创建涟漪元素
     const diameter = Math.max(el.clientWidth || 0, el.clientHeight || 0)
     const radius = diameter / 2
