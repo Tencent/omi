@@ -140,6 +140,7 @@ export function bind(
   return {
     configurable: true,
     get() {
+      if (this === target || this.constructor?.prototype === this) return descriptor.value
       const bound = descriptor.value.bind(this)
       Object.defineProperty(this, propertyKey, {
         value: bound,
