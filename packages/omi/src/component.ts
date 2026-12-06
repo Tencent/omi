@@ -235,8 +235,14 @@ export class Component<State = any> extends HTMLElement {
     if (this.constructor.props && this.constructor.props[propName]) {
       const prop = this.constructor.props[propName]
       if (prop.changed) {
-        const newTypeValue = this.getTypeValueOfProp(propName, newValue)
-        const oldTypeValue = this.getTypeValueOfProp(propName, oldValue)
+        const newTypeValue =
+          newValue === null
+            ? prop.default
+            : this.getTypeValueOfProp(propName, newValue)
+        const oldTypeValue =
+          oldValue === null
+            ? prop.default
+            : this.getTypeValueOfProp(propName, oldValue)
         prop.changed.call(this, newTypeValue, oldTypeValue)
       }
     }
