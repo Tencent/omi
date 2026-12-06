@@ -218,8 +218,9 @@ export class Component<State = any> extends HTMLElement {
 
   static get observedAttributes() {
     // 兼容之前老的逻辑
-    if (Object.keys(this.props || {}).length > 0) {
-      return Object.keys(this.props).map(hyphenate)
+    const props = getClassStaticValue(this.prototype, 'props') || {}
+    if (Object.keys(props).length > 0) {
+      return Object.keys(props).map(hyphenate)
     }
     // 根据 propTypes 获取需要监听的属性
     if (Object.keys(this.propTypes || {}).length > 0) {
