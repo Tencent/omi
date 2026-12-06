@@ -18,6 +18,17 @@ describe('index', () => {
     parentElement = null
   })
 
+  it('keeps SVG namespaces correct after an earlier render throws', () => {
+    const namespace = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(namespace, 'svg')
+    parentElement.appendChild(svg)
+
+    expect(() => render(h('invalid tag', null), parentElement)).toThrow()
+    const circle = render(<circle r="4" />, svg)
+
+    expect(circle.namespaceURI).toBe(namespace)
+  })
+
   it('should render svg', () => {
     class Ele extends Component {
       render() {
