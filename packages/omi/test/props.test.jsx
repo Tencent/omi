@@ -150,6 +150,40 @@ describe('props', () => {
     expect(valA === valB).toBe(true)
   })
 
+  it('reports declared defaults for absent attributes in changed callbacks', () => {
+    const changed = jest.fn()
+    class Ele extends Component {
+      static props = {
+        enabled: { type: Boolean, default: false, changed },
+        count: { type: Number, default: 5, changed },
+      }
+      render({ enabled, count }) {
+        return (
+          <div>
+            {String(enabled)}:{count}
+          </div>
+        )
+      }
+    }
+    const node = genNode()
+    define(node.name, Ele)
+    const el = document.createElement(node.name)
+    parentElement.appendChild(el)
+
+    el.setAttribute('enabled', '')
+    el.removeAttribute('enabled')
+    el.setAttribute('count', '8')
+    el.removeAttribute('count')
+
+    expect(changed.mock.calls).toEqual([
+      [true, false],
+      [false, true],
+      [8, 5],
+      [5, 8],
+    ])
+    expect(el.shadowRoot.textContent).toBe('false:5')
+  })
+
   it('static props 1', () => {
     let a = true
     class Ele extends Component {
