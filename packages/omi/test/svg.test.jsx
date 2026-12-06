@@ -18,6 +18,20 @@ describe('index', () => {
     parentElement = null
   })
 
+  it('renders JSX stroke attributes with their SVG names', () => {
+    const svg = render(
+      <svg viewBox="0 0 20 20">
+        <path d="M1 1 L18 18" stroke="black" strokeWidth={4} strokeLinecap="round" />
+      </svg>,
+      parentElement,
+    )
+    const path = svg.querySelector('path')
+
+    expect(svg.getAttribute('viewBox')).toBe('0 0 20 20')
+    expect(path.getAttribute('stroke-width')).toBe('4')
+    expect(path.getAttribute('stroke-linecap')).toBe('round')
+  })
+
   it('should render svg', () => {
     class Ele extends Component {
       render() {
