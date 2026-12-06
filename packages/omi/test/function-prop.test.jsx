@@ -126,6 +126,25 @@ describe('props: Function 类型', () => {
     expect(rendered).toBe(fn)
   })
 
+  it('updates a declared DOM property whose name contains children', async () => {
+    class Ele extends Component {
+      static props = {
+        childrenData: { type: Array, default: [] },
+      }
+      render(props) {
+        return <div>{props.childrenData.join(', ')}</div>
+      }
+    }
+    define('children-data-property', Ele)
+
+    const el = document.createElement('children-data-property')
+    parentElement.appendChild(el)
+    el.childrenData = ['first', 'second']
+    await flush()
+
+    expect(el.shadowRoot.textContent).toBe('first, second')
+  })
+
   it('以 on 开头的 key 不参与复杂类型处理', () => {
     class Ele extends Component {
       static props = {

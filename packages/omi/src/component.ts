@@ -198,7 +198,7 @@ export class Component<State = any> extends HTMLElement {
     if (!this.useDOMProperty) return false
 
     const propTypes = this.propTypes as PropTypes
-    if (!propTypes[propName] || /^on|children/.test(propName)) {
+    if (!propTypes[propName] || /^on|^children$/.test(propName)) {
       return false
     }
     const types = isArray(propTypes[propName])
@@ -224,7 +224,7 @@ export class Component<State = any> extends HTMLElement {
     // 根据 propTypes 获取需要监听的属性
     if (Object.keys(this.propTypes || {}).length > 0) {
       return Object.keys(this.propTypes)
-        .filter((p) => !/^on|children/.test(p) && !this.isComplexType(p))
+        .filter((p) => !/^on|^children$/.test(p) && !this.isComplexType(p))
         .map(hyphenate)
     }
     return []
