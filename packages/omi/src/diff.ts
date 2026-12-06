@@ -34,73 +34,80 @@ export function diff(
     component.innerHTML = ''
   }
 
-  // diffLevel having been 0 here indicates initial entry into the diff (not a subdiff)
-  let ret
-  if (!diffLevel++) {
-    // when first starting the diff, check if we're diffing an SVG or within an SVG
-    isSvgMode =
-      parent != null &&
-      (parent as Element as SVGElement).ownerSVGElement !== undefined
+  const previousSvgMode = isSvgMode
+  const previousForeignObject = isForeignObject
+  try {
+    // diffLevel having been 0 here indicates initial entry into the diff (not a subdiff)
+    if (!diffLevel++) {
+      // when first starting the diff, check if we're diffing an SVG or within an SVG
+      isSvgMode =
+        parent != null &&
+        (parent as Element as SVGElement).ownerSVGElement !== undefined
 
-    // hydration is indicated by the existing element to be diffed not having a prop cache
-    // hydrating = dom != null && !('prevProps' in dom)
+      // hydration is indicated by the existing element to be diffed not having a prop cache
+      // hydrating = dom != null && !('prevProps' in dom)
 
-    // SSR is currently not supported
-    hydrating = false
-  }
+      // SSR is currently not supported
+      hydrating = false
+    }
 
-  if (isArray(vnode)) {
-    if (parent) {
-      // don't use props.css when using h.f? can we use now?
-      // diff node list and vnode list
-      innerDiffNode(
-        parent,
-        vnode as VNode[],
-        hydrating,
-        component as Component,
-        updateSelf,
-      )
-      ret = parent.childNodes
-    } else {
-      // connectedCallback 的时候 parent 为 null
-      ret = []
-      ;(vnode as unknown as VNode[]).forEach((item, index) => {
-        let ele = idiff(
-          index === 0 ? dom : null,
-          item,
+    let ret
+    if (isArray(vnode)) {
+      if (parent) {
+        // don't use props.css when using h.f? can we use now?
+        // diff node list and vnode list
+        innerDiffNode(
+          parent,
+          vnode as VNode[],
+          hydrating,
           component as Component,
           updateSelf,
         )
-        // 返回数组的情况下，在 Component 中进行了 shadowRoot.appendChild
-        // 所有不会出现 vnode index 大于 0 丢失的情况
-        ret.push(ele)
-      })
-    }
-  } else {
-    if (isArray(dom) || dom instanceof NodeList) {
-      // recollectNodeTree will remove dom from the DOM, so we need [...dom] to make a copy
-      ;[...(dom as ExtendedElement[])].forEach((child, index) => {
-        if (index === 0) {
-          ret = idiff(child, vnode as VNode, component as Component, updateSelf)
-        } else {
-          recollectNodeTree(child, false)
-        }
-      })
+        ret = parent.childNodes
+      } else {
+        // connectedCallback 的时候 parent 为 null
+        ret = []
+        ;(vnode as unknown as VNode[]).forEach((item, index) => {
+          let ele = idiff(
+            index === 0 ? dom : null,
+            item,
+            component as Component,
+            updateSelf,
+          )
+          // 返回数组的情况下，在 Component 中进行了 shadowRoot.appendChild
+          // 所有不会出现 vnode index 大于 0 丢失的情况
+          ret.push(ele)
+        })
+      }
     } else {
-      ret = idiff(dom, vnode as VNode, component as Component, updateSelf)
+      if (isArray(dom) || dom instanceof NodeList) {
+        // recollectNodeTree will remove dom from the DOM, so we need [...dom] to make a copy
+        ;[...(dom as ExtendedElement[])].forEach((child, index) => {
+          if (index === 0) {
+            ret = idiff(
+              child,
+              vnode as VNode,
+              component as Component,
+              updateSelf,
+            )
+          } else {
+            recollectNodeTree(child, false)
+          }
+        })
+      } else {
+        ret = idiff(dom, vnode as VNode, component as Component, updateSelf)
+      }
+      // append the element if its a new parent
+      if (parent && (ret as Node)?.parentNode !== parent)
+        parent.appendChild(ret as Node)
     }
-    // append the element if its a new parent
-    if (parent && (ret as Node)?.parentNode !== parent)
-      parent.appendChild(ret as Node)
-  }
 
-  // diffLevel being reduced to 0 means we're exiting the diff
-  if (!--diffLevel) {
-    hydrating = false
-    // invoke queued componentDidMount lifecycle methods
+    return ret as ExtendedElement | ExtendedElement[] | null
+  } finally {
+    isSvgMode = previousSvgMode
+    isForeignObject = previousForeignObject
+    if (!--diffLevel) hydrating = false
   }
-
-  return ret as ExtendedElement | ExtendedElement[] | null
 }
 
 /** Internals of `diff()`, separated to allow bypassing diffLevel / mount flushing. */
