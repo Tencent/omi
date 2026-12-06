@@ -78,14 +78,10 @@ export function diff(
     }
   } else {
     if (isArray(dom) || dom instanceof NodeList) {
-      // recollectNodeTree will remove dom from the DOM, so we need [...dom] to make a copy
-      ;[...(dom as ExtendedElement[])].forEach((child, index) => {
-        if (index === 0) {
-          ret = idiff(child, vnode as VNode, component as Component, updateSelf)
-        } else {
-          recollectNodeTree(child, false)
-        }
-      })
+      // Snapshot the children before recollectNodeTree mutates the live list.
+      const [first, ...remaining] = dom as ExtendedElement[]
+      ret = idiff(first ?? null, vnode as VNode, component as Component, updateSelf)
+      remaining.forEach((child) => recollectNodeTree(child, false))
     } else {
       ret = idiff(dom, vnode as VNode, component as Component, updateSelf)
     }
