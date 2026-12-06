@@ -1,7 +1,9 @@
 import { Component } from './component'
 import { IS_NON_DIMENSIONAL, DOM_EVENT_MAP, EventTypes } from './constants'
-import { applyRef } from './utils'
+import { applyRef, hyphenate } from './utils'
 import { directives } from './directive'
+
+const SVG_STROKE_ATTRIBUTE = /^stroke(?:Dasharray|Dashoffset|Linecap|Linejoin|Miterlimit|Opacity|Width)$/
 
 export type ExtendedElement = (HTMLElement | SVGAElement | HTMLInputElement) & {
   receiveProps: Function
@@ -69,6 +71,7 @@ export function setAccessor(
   isSvg: boolean,
 ) {
   if (name === 'className') name = 'class'
+  if (isSvg && SVG_STROKE_ATTRIBUTE.test(name)) name = hyphenate(name)
 
   if (name[0] == 'o' && name[1] == '-') {
     // 因为需要访问 node 上的属性，所以这里用 Promise.resolve().then
