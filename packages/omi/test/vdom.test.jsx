@@ -90,3 +90,28 @@ test('renders nested fragment arrays in child order', () => {
     '<div><span>first</span><span>second</span><span>third</span></div>',
   )
 })
+
+test('renders a single root after an empty array', () => {
+  define(
+    'test-empty-fragment-root',
+    class extends Component {
+      show = false
+
+      render() {
+        return this.show ? <span>Loaded</span> : []
+      }
+    },
+  )
+
+  const parent = document.createElement('div')
+  document.body.appendChild(parent)
+  try {
+    const element = render(<test-empty-fragment-root />, parent)
+    expect(element.shadowRoot.textContent).toBe('')
+    element.show = true
+    element.update()
+    expect(element.shadowRoot.innerHTML).toBe('<span>Loaded</span>')
+  } finally {
+    parent.remove()
+  }
+})
