@@ -352,7 +352,7 @@ export function convertNodeListToVNodes(
         // 递归处理子节点
         const children = convertNodeListToVNodes(element.childNodes)
         const vnode = {
-          nodeName: element.tagName.toLowerCase(),
+          nodeName: element.localName,
           attributes,
           children,
           key: attributes.key,
