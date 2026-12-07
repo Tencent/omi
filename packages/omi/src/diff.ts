@@ -130,8 +130,9 @@ function idiff(
       (!(dom as ExtendedElement)._component || component)
     ) {
       /* istanbul ignore if */ /* Browser quirk that can't be covered: https://github.com/developit/preact/commit/fd4f21f5c45dfd75151bd27b4c217d8003aa5eb9 */
-      if ((dom as ExtendedElement).nodeValue != vnode) {
-        ;(dom as ExtendedElement).nodeValue = String(vnode)
+      const text = String(vnode)
+      if ((dom as ExtendedElement).nodeValue !== text) {
+        ;(dom as ExtendedElement).nodeValue = text
       }
     } else {
       // it wasn't a Text node: replace it with one and recycle the old Element

@@ -124,6 +124,26 @@ describe('dom', () => {
     ).toBe('')
   })
 
+  it('updates an existing text node when the numeric value has a different spelling', () => {
+    class TextProbe extends Component {
+      value = '01'
+      render() {
+        return <span>{this.value}</span>
+      }
+    }
+    define('numeric-text-probe', TextProbe)
+    const element = render(<numeric-text-probe />, parentElement)
+    const span = element.shadowRoot.querySelector('span')
+    const text = span.firstChild
+    expect(text.nodeValue).toBe('01')
+
+    element.value = 1
+    element.update()
+
+    expect(span.firstChild).toBe(text)
+    expect(text.nodeValue).toBe('1')
+  })
+
   it('string style', () => {
     class Ele extends Component {
       render(props) {
