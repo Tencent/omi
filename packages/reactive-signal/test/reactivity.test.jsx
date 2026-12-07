@@ -82,6 +82,18 @@ describe('computed', () => {
 
   })
 
+  it('runs effects on every write through chained computed values', () => {
+    const source = signal(1)
+    const doubled = computed(() => source.value * 2)
+    const plusOne = computed(() => doubled.value + 1)
+    const values = []
+    const stop = effect(() => values.push(plusOne.value))
+    source.value = 2
+    source.value = 3
+    expect(values).toEqual([3, 5, 7])
+    stop()
+  })
+
   it('should not dead loop', () => {
     const todos = signal([
       { text: 'Learn OMI', completed: true },

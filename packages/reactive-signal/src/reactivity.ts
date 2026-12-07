@@ -75,17 +75,14 @@ export class Signal<T> {
         (component) => component[component._tempActiveUpdateFnName!]?.(),
       )
     } finally {
-      // 信号值修改后 hook，重置已经执行的 effect。订阅者抛错时也必须复位，
-      // 否则 done 停在 true，这个 effect 之后再也不会被触发（静默失效）
-      this.subscribers.forEach((callback) => {
-        // 重置计算属性的 subscribers，防止不依赖 signal 但依赖 computed的 effect不执行
-        if (callback.computedInstance) {
-          callback.computedInstance.subscribers.forEach((cb: Subscriber) => {
-            cb.done = false
-          })
-        }
+      // A computed subscriber can have more computed subscribers of its own.
+      const affected = new Set(this.subscribers)
+      for (const callback of affected) {
         callback.done = false
-      })
+        const downstream: Iterable<Subscriber> =
+          callback.computedInstance?.subscribers ?? []
+        for (const subscriber of downstream) affected.add(subscriber)
+      }
     }
   }
 
