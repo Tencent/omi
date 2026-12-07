@@ -42,6 +42,16 @@ test('cloneElement should return a cloned vnode with updated props', () => {
   })
 })
 
+test('cloneElement uses children supplied in props when no positional children are supplied', () => {
+  const original = h('span', null, 'old')
+  const clone = cloneElement(original, { children: ['new'] })
+  expect(clone.children).toEqual(['new'])
+  expect(original.children).toEqual(['old'])
+  expect(
+    cloneElement(original, { children: ['new'] }, 'positional').children,
+  ).toEqual(['positional'])
+})
+
 test('cloneElement should return a cloned vnode with updated children', () => {
   // 创建一个虚拟节点
   const vnode = {
