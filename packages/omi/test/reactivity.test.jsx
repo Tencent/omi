@@ -28,6 +28,29 @@ describe('signal', () => {
     parentElement = null
   })
 
+  it('does not capture unrelated signal reads after a component render throws', () => {
+    const unrelated = signal(0)
+    let shouldThrow = false
+    class RenderProbe extends Component {
+      render() {
+        if (shouldThrow) throw new Error('render failed')
+        return <span>ok</span>
+      }
+    }
+    tag('active-render-probe')(RenderProbe)
+    const probe = render(<active-render-probe />, parentElement)
+    const queued = jest
+      .spyOn(probe, 'queuedUpdate')
+      .mockImplementation(() => {})
+    shouldThrow = true
+    expect(() => probe.update()).toThrow('render failed')
+
+    expect(unrelated.value).toBe(0)
+    unrelated.value = 1
+    clearActiveComponent()
+    expect(queued).not.toHaveBeenCalled()
+  })
+
   it('should not repeat rendering', async () => {
     const count = signal(0)
 

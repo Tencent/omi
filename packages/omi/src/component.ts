@@ -15,7 +15,11 @@ import { diff } from './diff'
 import { ExtendedElement } from './dom'
 import 'weakmap-polyfill'
 import { ObjectVNode, VNode, createElement } from './vdom'
-import { setActiveComponent, clearActiveComponent } from 'reactive-signal'
+import {
+  setActiveComponent,
+  clearActiveComponent,
+  getActiveComponent,
+} from 'reactive-signal'
 import { options } from './options'
 import { define } from './define'
 import forwardRef from './hooks/forwardRef'
@@ -384,13 +388,7 @@ export class Component<State = any> extends HTMLElement {
     this.fire('install', this)
     this.renderRoot = this.createRenderRoot()
     this.applyAdoptedStyleSheets()
-    setActiveComponent(this)
-    this.beforeRender()
-    this.fire('beforeRender', this)
-    // @ts-ignore
-    const rendered = this.appendStyleVNode(this.render(this.props, this.store))
-    this.rendered(rendered)
-    clearActiveComponent()
+    const rendered = this.renderTracked()
     this.rootElement = diff(null, rendered as VNode, null, this, false)
 
     if (isArray(this.rootElement)) {
@@ -424,13 +422,7 @@ export class Component<State = any> extends HTMLElement {
     this.beforeUpdate()
     this.fire('beforeUpdate', this)
     this.attrsToProps()
-    setActiveComponent(this)
-    this.beforeRender()
-    this.fire('beforeRender', this)
-    // @ts-ignore
-    const rendered = this.appendStyleVNode(this.render(this.props, this.store))
-    this.rendered(rendered)
-    clearActiveComponent(null)
+    const rendered = this.renderTracked()
 
     this.rootElement = diff(
       this.rootElement,
@@ -441,6 +433,24 @@ export class Component<State = any> extends HTMLElement {
     )
     this.updated()
     this.fire('updated', this)
+  }
+
+  private renderTracked() {
+    const previous = getActiveComponent()
+    const previousUpdate = previous?._tempActiveUpdateFnName
+    setActiveComponent(this)
+    try {
+      this.beforeRender()
+      this.fire('beforeRender', this)
+      const rendered = this.appendStyleVNode(
+        this.render(this.props, this.store),
+      )
+      this.rendered(rendered)
+      return rendered
+    } finally {
+      if (previous) setActiveComponent(previous, previousUpdate)
+      else clearActiveComponent()
+    }
   }
 
   private updateQueued = false
