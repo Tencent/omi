@@ -111,6 +111,13 @@ export function setAccessor(
     if (value) node.innerHTML = value.html || value || ''
   } else if (name[0] == 'o' && name[1] == 'n') {
     bindEvent(node, name, value, old)
+  } else if (isSvg && name.startsWith('xml:')) {
+    const xmlNamespace = 'http://www.w3.org/XML/1998/namespace'
+    if (value == null || value === false) {
+      node.removeAttributeNS(xmlNamespace, name.slice(4))
+    } else if (typeof value !== 'function') {
+      node.setAttributeNS(xmlNamespace, name, value)
+    }
   } else if (node.nodeName === 'INPUT' && name === 'value') {
     ;(node as HTMLInputElement).value = value == null ? '' : value
   } else if (
