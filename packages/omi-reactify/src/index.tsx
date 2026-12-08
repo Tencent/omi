@@ -415,7 +415,8 @@ const reactify = <T extends AnyProps = AnyProps>(
 
     update() {
       this.clearEventHandlers()
-      if (!this.ref.current) return
+      const element = this.ref.current
+      if (!element) return
 
       Object.entries(this.props).forEach(([prop, val]) => {
         if (['innerRef', 'children'].includes(prop)) return
@@ -475,8 +476,13 @@ const reactify = <T extends AnyProps = AnyProps>(
 
         // camel case to kebab-case for attributes
         if (prop.match(hyphenateRE)) {
-          this.ref.current?.setAttribute(hyphenate(prop), val)
-          this.ref.current?.removeAttribute(prop)
+          const attribute = hyphenate(prop)
+          if (val == null) {
+            element.removeAttribute(attribute)
+          } else {
+            element.setAttribute(attribute, val)
+          }
+          element.removeAttribute(prop)
           return
         }
         if (!isReact19Plus()) {
@@ -485,7 +491,16 @@ const reactify = <T extends AnyProps = AnyProps>(
       })
     }
 
-    componentDidUpdate() {
+    componentDidUpdate(previousProps: AnyProps) {
+      for (const [prop, value] of Object.entries(previousProps)) {
+        if (
+          this.props[prop] === undefined &&
+          prop.match(hyphenateRE) &&
+          (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
+        ) {
+          this.ref.current?.removeAttribute(hyphenate(prop))
+        }
+      }
       this.update()
     }
 
