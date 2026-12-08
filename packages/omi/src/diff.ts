@@ -462,6 +462,12 @@ function diffAttributes(
     }
   }
 
+  // Set the input type first: the browser sanitizes values for the current type.
+  if (dom.nodeName === 'INPUT' && attrs?.type != null && attrs.type !== old.type) {
+    setAccessor(dom, 'type', old.type, attrs.type, isForeignObject || isSvgMode)
+    old.type = attrs.type
+  }
+
   // add new & update changed attributes
   for (name in attrs) {
     if (isComponent && typeof attrs[name] === 'object' && name !== 'ref') {
