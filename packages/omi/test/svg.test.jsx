@@ -18,6 +18,26 @@ describe('index', () => {
     parentElement = null
   })
 
+  it('preserves the names of SVG elements passed as native children', () => {
+    const ns = 'http://www.w3.org/2000/svg'
+    class NativeChildren extends Component {
+      render({ children }) {
+        return <div>{children}</div>
+      }
+    }
+    define('native-svg-children-probe', NativeChildren)
+    const host = document.createElement('native-svg-children-probe')
+    const svg = document.createElementNS(ns, 'svg')
+    const gradient = document.createElementNS(ns, 'linearGradient')
+    svg.appendChild(gradient)
+    host.appendChild(svg)
+    parentElement.appendChild(host)
+
+    const rendered = host.shadowRoot.querySelector('svg').firstElementChild
+    expect(rendered.localName).toBe('linearGradient')
+    expect(rendered.namespaceURI).toBe(ns)
+  })
+
   it('should render svg', () => {
     class Ele extends Component {
       render() {
