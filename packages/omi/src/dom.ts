@@ -1,6 +1,6 @@
 import { Component } from './component'
 import { IS_NON_DIMENSIONAL, DOM_EVENT_MAP, EventTypes } from './constants'
-import { applyRef } from './utils'
+import { applyRef, camelCase, hyphenate } from './utils'
 import { directives } from './directive'
 
 export type ExtendedElement = (HTMLElement | SVGAElement | HTMLInputElement) & {
@@ -130,6 +130,11 @@ export function setAccessor(
       node.removeAttribute(name)
   } else {
     let ns = isSvg && name !== (name = name.replace(/^xlink:?/, ''))
+    const component = node.constructor as typeof Component
+    const reflectProps =
+      component.is === 'Component' ? component.reflectProps : undefined
+    const reflect = reflectProps?.[name] ?? reflectProps?.[camelCase(name)]
+    const attribute = reflect ? hyphenate(name) : name
     // spellcheck is treated differently than all other boolean values and
     // should not be removed when the value is `false`. See:
     // https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input#attr-spellcheck
@@ -139,7 +144,7 @@ export function setAccessor(
           'http://www.w3.org/1999/xlink',
           name.toLowerCase(),
         )
-      else node.removeAttribute(name)
+      else node.removeAttribute(attribute)
     } else if (typeof value !== 'function') {
       if (ns) {
         node.setAttributeNS(
@@ -148,18 +153,11 @@ export function setAccessor(
           value,
         )
       } else {
-        if ((node.constructor as typeof Component).is === 'Component') {
-          const reflect = (node.constructor as typeof Component).reflectProps?.[
-            name
-          ]
-          if (reflect) {
-            node.setAttribute(
-              name,
-              typeof reflect === 'function' ? reflect(value) : value,
-            )
-          }
-        } else {
-          node.setAttribute(name, value)
+        if (component.is !== 'Component' || reflect) {
+          node.setAttribute(
+            attribute,
+            typeof reflect === 'function' ? reflect(value) : value,
+          )
         }
       }
     }
