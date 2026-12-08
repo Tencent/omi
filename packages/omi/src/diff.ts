@@ -262,8 +262,7 @@ function innerDiffNode(
 ) {
   let originalChildren = dom.childNodes,
     children = [],
-    keyed: Record<string, Element | undefined> = {},
-    keyedLen = 0,
+    keyed = new Map<string | number, Element>(),
     min = 0,
     len = originalChildren.length,
     childrenLen = 0,
@@ -282,8 +281,7 @@ function innerDiffNode(
         key = vlen && prevProps ? prevProps.key : null
 
       if (key != null) {
-        keyedLen++
-        keyed[key as string] = child as Element
+        keyed.set(key as string | number, child as Element)
       } else if (
         prevProps || // 拥有 prevProps 的进入 children，进入 children 后面才会被回收
         ((child as ExtendedElement).splitText !== undefined
@@ -306,11 +304,8 @@ function innerDiffNode(
         // attempt to find a node based on key matching
         let key = (vchild as ObjectVNode).key
         if (key != null) {
-          if (keyedLen && keyed[key] !== undefined) {
-            child = keyed[key]
-            keyed[key] = undefined
-            keyedLen--
-          }
+          child = keyed.get(key)
+          if (child) keyed.delete(key)
         }
         // attempt to pluck a node of the same type from the existing children
         else if (min < childrenLen) {
@@ -346,11 +341,7 @@ function innerDiffNode(
   }
 
   // remove unused keyed children:
-  if (keyedLen) {
-    for (let i in keyed)
-      if (keyed[i] !== undefined)
-        recollectNodeTree(keyed[i] as ExtendedElement, false)
-  }
+  keyed.forEach((node) => recollectNodeTree(node as ExtendedElement, false))
 
   // remove orphaned unkeyed children:
   while (min <= childrenLen) {
