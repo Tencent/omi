@@ -145,7 +145,7 @@ export function setAccessor(
     // spellcheck is treated differently than all other boolean values and
     // should not be removed when the value is `false`. See:
     // https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input#attr-spellcheck
-    if (value == null || value === false) {
+    if (value == null || (value === false && !name.startsWith('aria-'))) {
       if (ns)
         node.removeAttributeNS(
           'http://www.w3.org/1999/xlink',
