@@ -1,4 +1,10 @@
-import { isSameNodeType, isNamedNode, camelCase, isArray } from './utils'
+import {
+  applyRef,
+  isSameNodeType,
+  isNamedNode,
+  camelCase,
+  isArray,
+} from './utils'
 import { createNode, setAccessor, removeNode } from './dom'
 import { ObjectVNode, VNode } from './vdom'
 import { Component } from './component'
@@ -357,13 +363,8 @@ function innerDiffNode(
 export function recollectNodeTree(node: ExtendedElement, unmountOnly: boolean) {
   // If the node's VNode had a ref function, invoke it with null here.
   // (this is part of the React spec, and smart for unsetting references)
-  if (node.prevProps != null && node.prevProps.ref) {
-    if (typeof node.prevProps.ref === 'function') {
-      node.prevProps.ref(null)
-    } else if (node.prevProps.ref.current) {
-      node.prevProps.ref.current = null
-    }
-  }
+  const ref = node.prevProps?.ref
+  if (ref) applyRef(ref, null, node)
 
   if (unmountOnly === false || node.prevProps == null) {
     removeNode(node)

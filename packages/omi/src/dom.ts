@@ -16,7 +16,7 @@ export type ExtendedElement = (HTMLElement | SVGAElement | HTMLInputElement) & {
       | {
           current?: unknown
         }
-      | Function
+      | ((value: Element | null) => void)
   }
   attributes: NamedNodeMap
   _component?: Component
@@ -79,8 +79,8 @@ export function setAccessor(
   if (name === 'key' || name === 'ignoreAttrs') {
     // ignore
   } else if (name === 'ref') {
-    applyRef(old, null)
-    applyRef(value, node)
+    applyRef(old, null, node)
+    applyRef(value, node, node)
   } else if (name === 'class' && !isSvg) {
     node.className = value || ''
   } else if (name === 'style') {
