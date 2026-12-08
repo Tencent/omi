@@ -23,6 +23,15 @@ interface Props {
   hash?: boolean
 }
 
+function decodeRouteParam(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 @tag('router-view')
 export class RouterView extends Component<Props> {
   currentRoute: Route | null = null
@@ -140,7 +149,7 @@ export class RouterView extends Component<Props> {
         // 解析路径参数
         this.params = {}
         route.keys?.forEach((key, index) => {
-          this.params![key.name]! = match[index + 1]
+          this.params[key.name] = decodeRouteParam(match[index + 1])
         })
 
         // 解析查询参数
