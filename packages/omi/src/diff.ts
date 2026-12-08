@@ -462,8 +462,10 @@ function diffAttributes(
     }
   }
 
+  const selectValues = dom.nodeName === 'SELECT' && Array.isArray(attrs?.value)
   // add new & update changed attributes
   for (name in attrs) {
+    if (name === 'value' && selectValues) continue
     if (isComponent && typeof attrs[name] === 'object' && name !== 'ref') {
       if (name === 'style' || (name[0] === 'o' && name[1] === '-')) {
         setAccessor(
@@ -500,6 +502,11 @@ function diffAttributes(
         old[name] = attrs[name]
       }
     }
+  }
+
+  if (selectValues) {
+    setAccessor(dom, 'value', old.value, attrs.value, false)
+    old.value = attrs.value
   }
 
   if (isComponent && !updateSelf && dom.parentNode) {
