@@ -179,4 +179,33 @@ describe('dom', () => {
       '<div class="a" style="color: red;">a</div>',
     )
   })
+
+  it('applies an input type change before the controlled value', () => {
+    class SwitchingInput extends Component {
+      kind = 'number'
+      value = '17'
+
+      render() {
+        return <input value={this.value} type={this.kind} />
+      }
+    }
+
+    define('switching-input-type', SwitchingInput)
+    const wrapper = render(<switching-input-type />, parentElement)
+    const input = wrapper.shadowRoot.querySelector('input')
+    expect(input.value).toBe('17')
+
+    wrapper.kind = 'text'
+    wrapper.value = 'unlisted'
+    wrapper.update()
+    expect(input.type).toBe('text')
+    expect(input.value).toBe('unlisted')
+
+    wrapper.kind = 'number'
+    wrapper.value = '21'
+    wrapper.update()
+    expect(input.type).toBe('number')
+    expect(input.value).toBe('21')
+  })
+
 })
