@@ -118,7 +118,12 @@ export function createStyleSheet(style: string): CSSStyleSheet {
  * @returns True if the nodes are equivalent, false otherwise.
  */
 export function isSameNodeType(node: ExtendedElement, vnode: VNode): boolean {
-  if (typeof vnode === 'string' || typeof vnode === 'number') {
+  if (
+    vnode == null ||
+    typeof vnode === 'boolean' ||
+    typeof vnode === 'string' ||
+    typeof vnode === 'number'
+  ) {
     return node.splitText !== undefined
   }
 
