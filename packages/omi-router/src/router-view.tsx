@@ -45,6 +45,10 @@ export class RouterView extends Component<Props> {
   hash: string = ''
   base: string = ''
 
+  private readonly onPopState = () => {
+    this.matchAndRender(this.getRoutePath())
+  }
+
   install() {
     // 修改组件内部的 this.router 为当前 router-view 的实例
     mixin({
@@ -65,11 +69,13 @@ export class RouterView extends Component<Props> {
       return { ...route, keys, regex }
     })
 
-    window.onpopstate = (event) => {
-      this.matchAndRender(this.getRoutePath())
-    }
+    window.addEventListener('popstate', this.onPopState)
 
     this.matchAndRender(this.getRoutePath())
+  }
+
+  uninstall() {
+    window.removeEventListener('popstate', this.onPopState)
   }
 
   getRoutePath() {
