@@ -28,6 +28,30 @@ describe('base', () => {
     parentElement = null
   })
 
+  it('reports ready only for a connection that is still current', async () => {
+    const ready = jest.fn()
+    class ReadyProbe extends Component {
+      ready() {
+        ready(this.isConnected)
+      }
+      render() {
+        return <span>ready</span>
+      }
+    }
+    define('ready-connection-probe', ReadyProbe)
+    const probe = document.createElement('ready-connection-probe')
+    parentElement.appendChild(probe)
+    probe.remove()
+    await Promise.resolve()
+    expect(ready).not.toHaveBeenCalled()
+
+    parentElement.appendChild(probe)
+    probe.remove()
+    parentElement.appendChild(probe)
+    await Promise.resolve()
+    expect(ready.mock.calls).toEqual([[true]])
+  })
+
   it('render', () => {
     class Ele extends Component {
       render() {

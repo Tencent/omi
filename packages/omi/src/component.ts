@@ -372,7 +372,11 @@ export class Component<State = any> extends HTMLElement {
     return rendered
   }
 
+  private readyConnection?: object
+
   connectedCallback(): void {
+    const connection = {}
+    this.readyConnection = connection
     this.injectObject()
     this.attrsToProps()
     this.install()
@@ -401,6 +405,7 @@ export class Component<State = any> extends HTMLElement {
     this.isInstalled = true
 
     Promise.resolve().then(() => {
+      if (this.readyConnection !== connection || !this.isConnected) return
       this.ready()
       this.fire('ready', this)
     })
@@ -409,6 +414,7 @@ export class Component<State = any> extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this.readyConnection = undefined
     this.uninstall()
     this.fire('uninstall', this)
     this.isInstalled = false
