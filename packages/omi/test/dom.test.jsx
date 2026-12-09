@@ -148,6 +148,35 @@ describe('dom', () => {
     ).toBe('')
   })
 
+  it('selects every value in a controlled multiple select', () => {
+    class SelectProbe extends Component {
+      values = ['a', 'c']
+      render() {
+        return (
+          <select value={this.values} multiple>
+            <option value="a">A</option>
+            <optgroup label="More">
+              <option value="b">B</option>
+              <option value="c">C</option>
+            </optgroup>
+          </select>
+        )
+      }
+    }
+    define('multiple-select-probe', SelectProbe)
+    const el = render(<multiple-select-probe />, parentElement)
+    const select = el.shadowRoot.querySelector('select')
+    const selected = () =>
+      Array.from(select.selectedOptions, (option) => option.value)
+    expect(selected()).toEqual(['a', 'c'])
+    el.values = ['b']
+    el.update()
+    expect(selected()).toEqual(['b'])
+    el.values = []
+    el.update()
+    expect(selected()).toEqual([])
+  })
+
   it('updates an existing text node when the numeric value has a different spelling', () => {
     class TextProbe extends Component {
       value = '01'

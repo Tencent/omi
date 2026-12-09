@@ -111,6 +111,18 @@ export function setAccessor(
     if (value) node.innerHTML = value.html || value || ''
   } else if (name[0] == 'o' && name[1] == 'n') {
     bindEvent(node, name, value, old)
+  } else if (
+    node.nodeName === 'SELECT' &&
+    name === 'value' &&
+    (node as unknown as HTMLSelectElement).multiple &&
+    Array.isArray(value)
+  ) {
+    const selected = new Set(value.map(String))
+    for (const option of Array.from(
+      (node as unknown as HTMLSelectElement).options,
+    )) {
+      option.selected = selected.has(option.value)
+    }
   } else if (isSvg && name.startsWith('xml:')) {
     const xmlNamespace = 'http://www.w3.org/XML/1998/namespace'
     if (value == null || value === false) {
