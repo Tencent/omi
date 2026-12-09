@@ -223,3 +223,23 @@ describe('formAssociated hook', () => {
     })
   })
 })
+
+describe('form association lifecycle', () => {
+  it('moves formdata listeners with the association', () => {
+    const Form = class extends FormAssociatedComponent {}
+    formAssociated.define(Form)
+    const handleFormData = jest.fn()
+    const component = { _form: null, handleFormData }
+    const first = document.createElement('form')
+    const second = document.createElement('form')
+    const associate = Form.prototype.formAssociatedCallback.bind(component)
+    associate(first)
+    first.dispatchEvent(new Event('formdata'))
+    associate(second)
+    first.dispatchEvent(new Event('formdata'))
+    second.dispatchEvent(new Event('formdata'))
+    associate(null)
+    second.dispatchEvent(new Event('formdata'))
+    expect(handleFormData).toHaveBeenCalledTimes(2)
+  })
+})
