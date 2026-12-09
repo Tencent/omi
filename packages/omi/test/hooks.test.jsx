@@ -161,6 +161,16 @@ describe('formAssociated hook', () => {
       })
     })
 
+    it('allows resetting a form component before its shadow root exists', () => {
+      const component = {
+        shadowRoot: null,
+        attachInternals: jest.fn().mockReturnValue({}),
+      }
+      formAssociated.initial(component)
+
+      expect(() => component.resetFieldValue()).not.toThrow()
+    })
+
     it('should create resetFieldValue method that clears input values', () => {
       const mockInputs = [
         { name: 'field1', value: 'value1' },
