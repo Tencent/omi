@@ -57,7 +57,9 @@ export function createElement(
   if (arguments.length > 2) {
     children = restChildren.flat(Infinity) as VNode[]
   } else if (attributes.children != null) {
-    children = attributes.children as VNode[]
+    children = Array.isArray(attributes.children)
+      ? attributes.children.flat(Infinity)
+      : [attributes.children]
     delete attributes.children
   }
 

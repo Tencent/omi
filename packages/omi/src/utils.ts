@@ -43,18 +43,28 @@ export function Fragment(props: { children: any }): any {
   return props.children
 }
 
+const objectRefOwners = new WeakMap<object, Element>()
+
 /**
  * Invoke or update a ref, depending on whether it is a function or object ref.
  * @param ref - The ref to apply.
  * @param value - The value to set or pass to the ref.
+ * @param owner - The element the ref was attached to.
  */
 export function applyRef(
-  ref: ((value: any) => void) | { current: any } | null,
-  value: any,
+  ref: ((value: any) => void) | { current?: unknown } | null,
+  value: Element | null,
+  owner: Element,
 ): void {
-  if (ref != null) {
-    if (typeof ref == 'function') ref(value)
-    else ref.current = value
+  if (ref == null) return
+  if (typeof ref === 'function') {
+    ref(value)
+  } else if (value !== null) {
+    objectRefOwners.set(ref, owner)
+    ref.current = value
+  } else if (objectRefOwners.get(ref) === owner) {
+    objectRefOwners.delete(ref)
+    ref.current = null
   }
 }
 
@@ -352,7 +362,7 @@ export function convertNodeListToVNodes(
         // 递归处理子节点
         const children = convertNodeListToVNodes(element.childNodes)
         const vnode = {
-          nodeName: element.tagName.toLowerCase(),
+          nodeName: element.localName,
           attributes,
           children,
           key: attributes.key,

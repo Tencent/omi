@@ -102,3 +102,18 @@ test('creates VNodes from shared attributes without modifying them', () => {
   )
   expect(attributes).toEqual({ className: 'shared', children: ['first'] })
 })
+
+test('renders nested JSX fragments passed in the children property', () => {
+  const parent = document.createElement('div')
+  const groups = [[<span>first</span>], [<span>second</span>]]
+  render(h('div', { children: groups }), parent)
+  expect(parent.innerHTML).toBe(
+    '<div><span>first</span><span>second</span></div>',
+  )
+})
+
+test('renders non-array text passed in the children property', () => {
+  const parent = document.createElement('div')
+  render(h('div', { children: 42 }), parent)
+  expect(parent.innerHTML).toBe('<div>42</div>')
+})

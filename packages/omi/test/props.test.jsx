@@ -150,6 +150,37 @@ describe('props', () => {
     expect(valA === valB).toBe(true)
   })
 
+  it('reflects camel-case prop names to their kebab-case DOM attributes', () => {
+    class Child extends Component {
+      static props = {
+        displayLabel: {
+          type: String,
+          default: '',
+          reflect: (value) => value.toUpperCase(),
+        },
+      }
+      render({ displayLabel }) {
+        return <span>{displayLabel}</span>
+      }
+    }
+    class Parent extends Component {
+      label = 'hello'
+      render() {
+        return <reflected-prop-probe displayLabel={this.label} />
+      }
+    }
+    define('reflected-prop-probe', Child)
+    define('reflected-prop-parent', Parent)
+
+    const parent = render(<reflected-prop-parent />, parentElement)
+    const el = parent.shadowRoot.querySelector('reflected-prop-probe')
+    expect(el.getAttribute('display-label')).toBe('HELLO')
+    expect(el.hasAttribute('displaylabel')).toBe(false)
+    parent.label = undefined
+    parent.update()
+    expect(el.hasAttribute('display-label')).toBe(false)
+  })
+
   it('static props 1', () => {
     let a = true
     class Ele extends Component {
