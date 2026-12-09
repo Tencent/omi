@@ -56,14 +56,15 @@ describe('Router', () => {
     expect(router.params.id).toBe('123')
   })
 
-  test('should parse query parameters', () => {
+  test.each([true, false])('matches pushed routes with query parameters (hash=%s)', (hash) => {
     const router = new Router({
-      routes: [],
-      renderTo: '#app'
+      routes: [{ path: '/test', render: () => null }],
+      renderTo: '#app',
+      hash
     })
     router.push('/test?name=omi&version=4')
-    expect(router.query.name).toBe('omi')
-    expect(router.query.version).toBe('4')
+    expect(router.el.currentRoute?.path).toBe('/test')
+    expect(router.el.query).toEqual({ name: 'omi', version: '4' })
   })
 
   test('should redirect to specified path', () => {
