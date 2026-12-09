@@ -102,9 +102,12 @@ export function cloneElement(
   props: Attributes,
   ...restChildren: VNode[] | unknown[]
 ): VNode | VNode[] {
-  return createElement(
-    vnode.nodeName as string,
-    { ...vnode.attributes, ...props },
-    restChildren.length > 0 ? restChildren.flat() : vnode.children,
-  )
+  const attributes = { ...vnode.attributes, ...props }
+  if (restChildren.length > 0) {
+    return createElement(vnode.nodeName as string, attributes, ...restChildren)
+  }
+  if (!props || !Object.prototype.hasOwnProperty.call(props, 'children')) {
+    attributes.children = vnode.children
+  }
+  return createElement(vnode.nodeName as string, attributes)
 }
