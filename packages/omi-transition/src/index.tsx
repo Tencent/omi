@@ -20,11 +20,12 @@ registerDirective('transition', (dom: DomType, options: TransitionOptions) => {
   dom["__updateClasses"] = debounce(updateClasses, 0);
   
   const { name, delay = 0 } = options
+  const displayState = { firstRender: true, previousDisplay: dom.style.display }
   const observer = new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
       if (mutation.type === 'attributes' && mutation.attributeName === 'show') {
         const show = getShowAttribute(dom)
-        dom["__updateClasses"](dom, name, show, delay, options);
+        dom["__updateClasses"](dom, name, show, delay, options, displayState);
       }
     })
   })
@@ -57,7 +58,7 @@ registerDirective('transition', (dom: DomType, options: TransitionOptions) => {
   dom['__onTransitionEnd'] = onTransitionEnd
 
   const show = getShowAttribute(dom);
-  dom["__updateClasses"](dom, name, show, delay, options);
+  dom["__updateClasses"](dom, name, show, delay, options, displayState);
 });
 
 function getShowAttribute(dom: HTMLElement | Component<{ show: boolean }>): boolean {
@@ -65,13 +66,11 @@ function getShowAttribute(dom: HTMLElement | Component<{ show: boolean }>): bool
     dom.getAttribute('show') === '1' ||
     dom.props?.show
 }
-let isFirstRender = true; // 添加这行代码来记录是否是第一次渲染
-let previousDisplay: string | null = null; // 添加这行代码来记录display的值
 
-function updateClasses(dom: HTMLElement, name: string, show: boolean, delay: number, options: TransitionOptions) {
+function updateClasses(dom: HTMLElement, name: string, show: boolean, delay: number, options: TransitionOptions, displayState: { firstRender: boolean; previousDisplay: string }) {
   if (show) {
-    isFirstRender = false;
-    dom.style.display = previousDisplay || ''
+    displayState.firstRender = false;
+    dom.style.display = displayState.previousDisplay === 'none' ? '' : displayState.previousDisplay
     options.beforeEnter?.(dom)
     dom.classList.remove(`${name}-leave-to`)
     dom.classList.remove(`${name}-leave-active`)
@@ -86,12 +85,12 @@ function updateClasses(dom: HTMLElement, name: string, show: boolean, delay: num
     })
   } else {
     if (dom.style.display !== 'none') {
-      previousDisplay = dom.style.display; // 记录display的值
+      displayState.previousDisplay = dom.style.display; // 记录display的值
     }
     options.beforeLeave?.(dom)
-    if (isFirstRender) { // 如果是第一次渲染
+    if (displayState.firstRender) { // 如果是第一次渲染
       dom.style.display = 'none'; // 直接隐藏元素
-      isFirstRender = false; // 更新 isFirstRender 的值
+      displayState.firstRender = false;
     } else {
       dom.classList.remove(`${name}-enter-to`)
       dom.classList.remove(`${name}-enter-active`)
