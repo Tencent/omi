@@ -109,7 +109,8 @@ const styleObjectToString = (style: any) => {
 
       // 处理数值类型值
       let cssValue = value
-      if (typeof value === 'number' && value !== 0 && !unitlessKeys.has(key)) {
+      const unitlessKey = key.replace(/^(?:Webkit|Moz|ms|O)([A-Z])/, (_, initial: string) => initial.toLowerCase())
+      if (typeof value === 'number' && value !== 0 && !unitlessKeys.has(unitlessKey)) {
         cssValue = `${value}px`
       }
 
