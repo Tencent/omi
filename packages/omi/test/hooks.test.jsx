@@ -224,6 +224,33 @@ describe('formAssociated hook', () => {
   })
 })
 
+describe('form association defaults', () => {
+  it('supplies defaults for a base form component without overrides', () => {
+    const component = Object.create(FormAssociatedComponent.prototype, {
+      shadowRoot: { value: { querySelectorAll: () => [{ name: 'query', value: 'sample' }] } },
+      attachInternals: { value: () => ({}) },
+    })
+    formAssociated.initial(component)
+    const append = jest.fn()
+    component.handleFormData({ formData: { append } })
+    expect(append).toHaveBeenCalledWith('query', 'sample')
+  })
+
+  it('keeps explicitly supplied form hooks', () => {
+    class Form extends FormAssociatedComponent {
+      getFieldValue() {
+        return { custom: 'value' }
+      }
+
+      handleFormData() {}
+    }
+    const component = Object.create(Form.prototype, { attachInternals: { value: () => ({}) } })
+    formAssociated.initial(component)
+    expect(component.getFieldValue).toBe(Form.prototype.getFieldValue)
+    expect(component.handleFormData).toBe(Form.prototype.handleFormData)
+  })
+})
+
 describe('form association lifecycle', () => {
   it('moves formdata listeners with the association', () => {
     const Form = class extends FormAssociatedComponent {}
