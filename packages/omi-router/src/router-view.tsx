@@ -77,7 +77,10 @@ export class RouterView extends Component<Props> {
   }
 
   getQueryPath() {
-    return this.isHashMode ? window.location.hash.split('?')[1] : window.location.search
+    if (!this.isHashMode) return window.location.search
+    const fragment = window.location.hash
+    const separator = fragment.indexOf('?')
+    return separator < 0 ? undefined : fragment.slice(separator + 1)
   }
 
   beforeEach(callback: Function) {
