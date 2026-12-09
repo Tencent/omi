@@ -1,6 +1,6 @@
 type Subscriber = (() => void) & { done?: boolean; computedInstance: any }
 
-let activeEffect: Effect | null = null
+let activeEffect: Computed<unknown> | Effect | null = null
 let isBatching = false
 let batchDepth = 0
 let pendingSubscribers: Set<Subscriber> = new Set()
@@ -40,15 +40,8 @@ export class Signal<T> {
   }
 
   get value(): T {
-    // 没有在通知，才能添加依赖，否则会导致循环依赖
-    if (!this.notifying) {
-      if (activeEffect) {
-        // computed 内部触发的原始信号的 get value 不用加入原始信号的订阅
-        if (activeEffect.run) {
-          this.subscribe(activeEffect.run as unknown as Subscriber)
-        }
-        activeEffect.addDependency(this)
-      }
+    if (!this.notifying || activeEffect instanceof Computed) {
+      activeEffect?.addDependency(this)
     }
 
     const component = getActiveComponent()
@@ -128,26 +121,12 @@ export class Computed<T> {
 
   constructor(computeFn: () => T) {
     this.computeFn = computeFn
-    try {
-      this._value = this.compute()
-    } catch (error) {
-      // 构造失败时，本次 compute 登记的依赖与订阅都是残留：不清理的话，
-      // 这个没能构造成功的 Computed 会一直留在依赖的订阅列表里，
-      // 之后每次依赖变化都重新抛同一个错
-      this.dependencies.forEach((dep) =>
-        dep.unsubscribe(this.recompute as unknown as Subscriber),
-      )
-      this.dependencies.clear()
-      throw error
-    }
+    this._value = this.compute()
   }
 
   get value(): T {
-    if (!this.notifying) {
-      if (activeEffect) {
-        this.subscribe(activeEffect.run as unknown as Subscriber)
-        activeEffect.addDependency(this)
-      }
+    if (!this.notifying || activeEffect instanceof Computed) {
+      activeEffect?.addDependency(this)
     }
     const component = getActiveComponent()
     if (component) this.depsComponents.add(component)
@@ -160,12 +139,23 @@ export class Computed<T> {
 
   private compute(): T {
     const previousEffect = activeEffect
-    activeEffect = this as any
+    const previousDependencies = this.dependencies
+    const callback = this.recompute as Subscriber
+    this.dependencies = new Set()
+    activeEffect = this
     try {
-      return this.computeFn()
+      const value = this.computeFn()
+      for (const dep of previousDependencies) {
+        if (!this.dependencies.has(dep)) dep.unsubscribe(callback)
+      }
+      return value
+    } catch (error) {
+      for (const dep of this.dependencies) {
+        if (!previousDependencies.has(dep)) dep.unsubscribe(callback)
+      }
+      this.dependencies = previousDependencies
+      throw error
     } finally {
-      // computeFn 抛错也要还原：残留的 activeEffect 会让之后在 effect 之外的
-      // 普通读取被误记成这个实例的依赖
       activeEffect = previousEffect
     }
   }
@@ -210,10 +200,28 @@ export class Computed<T> {
   }
 
   addDependency(dep: Signal<unknown> | Computed<unknown>): void {
+    if (this.dependencies.has(dep)) return
+    if (dep instanceof Computed && dep.dependsOn(this)) {
+      throw new Error('Circular computed dependency')
+    }
+
     this.dependencies.add(dep)
-    // 订阅重新计算
-    dep.subscribe(this.recompute as unknown as Subscriber)
-    ;(this.recompute as unknown as Subscriber).computedInstance = this
+    dep.subscribe(this.recompute as Subscriber)
+    ;(this.recompute as Subscriber).computedInstance = this
+  }
+
+  private dependsOn(target: Computed<unknown>): boolean {
+    const pending: Computed<unknown>[] = [this]
+    const visited = new Set<Computed<unknown>>()
+    for (const next of pending) {
+      if (next === target) return true
+      if (visited.has(next)) continue
+      visited.add(next)
+      for (const dep of next.dependencies) {
+        if (dep instanceof Computed) pending.push(dep)
+      }
+    }
+    return false
   }
 }
 
@@ -290,16 +298,19 @@ export function batch(fn: () => void): void {
     // 而且会把 isBatching 置回 false，导致外层后续的赋值不再被批量处理。
     if (batchDepth === 0) {
       isBatching = false
-      pendingSubscribers.forEach((callback) => {
-        if (!callback.done) {
-          callback.done = true
-          callback()
-        }
-      })
-      pendingSubscribers.forEach((callback) => {
-        callback.done = false
-      })
-      pendingSubscribers.clear()
+      try {
+        pendingSubscribers.forEach((callback) => {
+          if (!callback.done) {
+            callback.done = true
+            callback()
+          }
+        })
+      } finally {
+        pendingSubscribers.forEach((callback) => {
+          callback.done = false
+        })
+        pendingSubscribers.clear()
+      }
     }
   }
 }

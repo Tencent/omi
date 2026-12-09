@@ -683,21 +683,58 @@ describe('Advanced Features and Edge Cases', () => {
 
   it('should detect and throw an error for circular dependencies', () => {
     const enabled = signal(true)
+    const source = signal(1)
     let c1, c2
 
-    c1 = computed(() => (enabled.value ? 1 : c2.value + 1))
+    c1 = computed(() => (enabled.value ? source.value : c2.value + 1))
     c2 = computed(() => c1.value + 1)
 
     expect(c1.value).toBe(1)
     expect(c2.value).toBe(2)
 
-    // 之前这里断言的是 toThrow()，但抛出的其实是「上一个用例里抛错的 effect
-    // 泄漏的 activeEffect」重新被触发而抛出的 'effect error'，与循环依赖无关：
-    // 单跑这个用例时它会失败，只有跟着整个文件跑才通过。
-    // 真正的循环依赖检测目前并不存在（见 #1009），这里只断言「不挂死、不抛错」。
     expect(() => {
       enabled.value = false
-    }).not.toThrow()
+    }).toThrow('Circular computed dependency')
+
+    expect(c1.value).toBe(1)
+    expect(c2.value).toBe(2)
+    enabled.value = true
+    source.value = 5
+    expect(c1.value).toBe(5)
+    expect(c2.value).toBe(6)
+  })
+
+  it('can reverse a computed dependency after the original branch stops reading it', () => {
+    const useFirst = signal(true)
+    const useSecond = signal(false)
+    let second
+    const first = computed(() => (useSecond.value ? second.value + 1 : 1))
+    second = computed(() => (useFirst.value ? first.value + 1 : 10))
+
+    useFirst.value = false
+    useSecond.value = true
+    expect(first.value).toBe(11)
+    expect(second.value).toBe(10)
+  })
+
+  it('recovers after detecting a circular computed dependency during a batch', () => {
+    const source = signal(1)
+    const enabled = signal(true)
+    let second
+    const first = computed(() => (enabled.value ? source.value : second.value))
+    const middle = computed(() => first.value + 1)
+    second = computed(() => middle.value + 1)
+
+    expect(() =>
+      batch(() => {
+        enabled.value = false
+      }),
+    ).toThrow('Circular computed dependency')
+    batch(() => {
+      enabled.value = true
+      source.value = 5
+    })
+    expect(second.value).toBe(7)
   })
 
   it('should not trigger updates when the value has not changed', () => {
