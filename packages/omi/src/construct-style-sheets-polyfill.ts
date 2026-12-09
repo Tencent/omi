@@ -25,7 +25,7 @@
     return _contents.trim()
   }
   function clearRules(sheet) {
-    for (var i = 0; i < sheet.cssRules.length; i++) {
+    while (sheet.cssRules.length) {
       sheet.deleteRule(0)
     }
   }
