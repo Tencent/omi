@@ -271,18 +271,17 @@ export class Component<State = any> extends HTMLElement {
 
     if (this.inject) {
       this.injection = {}
-      p = this.parentNode as ExtendedElement
-      let provide: unknown
-      while (p && !provide) {
-        provide = p.provide
-        p = (p.parentNode || p.host) as ExtendedElement
-      }
-      if (provide) {
-        this.inject.forEach((injectKey) => {
-          // @ts-ignore
-          this.injection[injectKey] = provide[injectKey]
-        })
-      }
+      this.inject.forEach((key) => {
+        let provider = this.parentNode as ExtendedElement
+        while (provider) {
+          const values = provider.provide as Record<string, unknown> | undefined
+          if (values && Object.prototype.hasOwnProperty.call(values, key)) {
+            this.injection![key] = values[key]
+            break
+          }
+          provider = (provider.parentNode || provider.host) as ExtendedElement
+        }
+      })
     }
 
     for (const key in options.mixin) {
