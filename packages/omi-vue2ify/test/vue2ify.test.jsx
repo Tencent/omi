@@ -181,6 +181,36 @@ describe('events', () => {
     expect(handleEvent).toHaveBeenCalledWith({ data: 'test' })
   })
 
+  it('forwards a listener added after mount and stops after removal', async () => {
+    const handler = jest.fn()
+    const Wrapped = omiVue2ify(nodeName)
+    const vm = new Vue({
+      data: () => ({ listening: false }),
+      render(h) {
+        return h(Wrapped, { on: this.listening ? { 'test-event': handler } : {} })
+      },
+    }).$mount()
+    document.body.appendChild(vm.$el)
+    const dispatch = () => vm.$el.dispatchEvent(new CustomEvent('testEvent'))
+    try {
+      dispatch()
+      expect(handler).not.toHaveBeenCalled()
+
+      vm.listening = true
+      await Vue.nextTick()
+      dispatch()
+      expect(handler).toHaveBeenCalledTimes(1)
+
+      vm.listening = false
+      await Vue.nextTick()
+      dispatch()
+      expect(handler).toHaveBeenCalledTimes(1)
+    } finally {
+      vm.$destroy()
+      vm.$el.remove()
+    }
+  })
+
   it('should clean up event listeners when component unmounts', async () => {
     const handleEvent = jest.fn()
     const TestVue = omiVue2ify(nodeName, { methodNames: [] })

@@ -316,10 +316,9 @@ export class Component<State = any> extends HTMLElement {
   }
 
   applyAdoptedStyleSheets() {
-    if (
-      !(this.constructor as typeof Component).isLightDOM &&
-      !adoptedStyleSheetsMap.has(this.constructor)
-    ) {
+    if ((this.constructor as typeof Component).isLightDOM) return
+
+    if (!adoptedStyleSheetsMap.has(this.constructor)) {
       const css = (this.constructor as typeof Component).css
       if (css) {
         let styleSheets: CSSStyleSheet[] = []
@@ -347,19 +346,15 @@ export class Component<State = any> extends HTMLElement {
           styleSheets = [css as unknown as CSSStyleSheet]
         }
 
-        // add globalCSS
-        styleSheets = [...options.globalCSS, ...styleSheets]
-        ;(this.renderRoot as ShadowRoot).adoptedStyleSheets = styleSheets
         adoptedStyleSheetsMap.set(this.constructor, styleSheets)
-      } else {
-        if (options.globalCSS.length) {
-          ;(this.renderRoot as ShadowRoot).adoptedStyleSheets =
-            options.globalCSS
-        }
       }
-    } else {
-      ;(this.renderRoot as ShadowRoot).adoptedStyleSheets =
-        adoptedStyleSheetsMap.get(this.constructor)
+    }
+    const styleSheets = adoptedStyleSheetsMap.get(this.constructor)
+    if (styleSheets || options.globalCSS.length) {
+      ;(this.renderRoot as ShadowRoot).adoptedStyleSheets = [
+        ...options.globalCSS,
+        ...(styleSheets || []),
+      ]
     }
   }
 
