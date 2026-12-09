@@ -150,6 +150,23 @@ describe('props', () => {
     expect(valA === valB).toBe(true)
   })
 
+  it('renders once per setProp or removeProp update of an observed attribute', () => {
+    const rendered = jest.fn()
+    class Observed extends Component {
+      static props = { count: { type: Number, default: 1 } }
+      render({ count }) {
+        rendered(count)
+        return <span>{count}</span>
+      }
+    }
+    define('observed-set-prop-probe', Observed)
+    const element = document.createElement('observed-set-prop-probe')
+    parentElement.appendChild(element)
+    element.setProp('count', '5')
+    element.removeProp('count')
+    expect(rendered.mock.calls).toEqual([[1], [5], [1]])
+  })
+
   it('reflects camel-case prop names to their kebab-case DOM attributes', () => {
     class Child extends Component {
       static props = {

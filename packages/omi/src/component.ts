@@ -464,10 +464,24 @@ export class Component<State = any> extends HTMLElement {
     this.update(true)
   }
 
+  private updatesOnAttributeChange(key: string): boolean {
+    return (
+      !this.props.ignoreAttrs &&
+      this.attributeChangedCallback ===
+        Component.prototype.attributeChangedCallback &&
+      this.constructor.observedAttributes.includes(key.toLowerCase())
+    )
+  }
+
   removeProp(key: string): void {
+    const hadAttribute = this.hasAttribute(key)
     this.removeAttribute(key)
-    // Avoid executing removeAttribute methods before connectedCallback
-    this.isInstalled && this.update()
+    if (
+      this.isInstalled &&
+      !(hadAttribute && this.updatesOnAttributeChange(key))
+    ) {
+      this.update()
+    }
   }
 
   setProp(key: string, val: string | object): void {
@@ -476,8 +490,7 @@ export class Component<State = any> extends HTMLElement {
     } else {
       this.setAttribute(key, val)
     }
-    // Avoid executing setAttribute methods before connectedCallback
-    this.isInstalled && this.update()
+    if (this.isInstalled && !this.updatesOnAttributeChange(key)) this.update()
   }
 
   attrsToProps(): void {
