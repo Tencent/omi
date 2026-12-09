@@ -48,8 +48,8 @@ registerDirective('ripple', (el: RippleElement, options: { color: string }) => {
     const diameter = Math.max(el.clientWidth || 0, el.clientHeight || 0)
     const radius = diameter / 2
     const rect = el.getBoundingClientRect()
-    const left = event.clientX - rect.left - radius
-    const top = event.clientY - rect.top - radius
+    const left = (event.detail === 0 ? el.clientWidth / 2 : event.clientX - rect.left) - radius
+    const top = (event.detail === 0 ? el.clientHeight / 2 : event.clientY - rect.top) - radius
     const ripple = document.createElement('div')
     ripple.classList.add('ripple')
     const color = el.__omiRippleOptions?.color
