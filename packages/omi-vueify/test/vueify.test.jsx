@@ -89,6 +89,30 @@ describe('helper functions', () => {
 })
 
 describe('omiVueify', () => {
+  it('updates and clears non-event callback props', async () => {
+    const name = generateNodeName()
+    class CallbackElement extends HTMLElement {
+      beforeChange = null
+    }
+    customElements.define(name, CallbackElement)
+    const Wrapped = omiVueify(name, { methodNames: [] })
+    const Parent = defineComponent({
+      props: { callback: Function },
+      setup(props) {
+        return () => h(Wrapped, props.callback ? { beforeChange: props.callback } : {})
+      },
+    })
+    const { container, rerender } = render(Parent, { props: { callback: () => 'first' } })
+    const element = container.querySelector(name)
+    expect(element.beforeChange()).toBe('first')
+
+    await rerender({ callback: () => 'second' })
+    expect(element.beforeChange()).toBe('second')
+
+    await rerender({ callback: null })
+    expect(element.beforeChange).toBeNull()
+  })
+
   it('should create a Vue component from an Omi component', () => {
     const TestVue = omiVueify(nodeName, { methodNames: [] })
     
