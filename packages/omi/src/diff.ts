@@ -1,4 +1,10 @@
-import { isSameNodeType, isNamedNode, camelCase, isArray } from './utils'
+import {
+  applyRef,
+  isSameNodeType,
+  isNamedNode,
+  camelCase,
+  isArray,
+} from './utils'
 import { createNode, setAccessor, removeNode } from './dom'
 import { ObjectVNode, VNode } from './vdom'
 import { Component } from './component'
@@ -130,8 +136,9 @@ function idiff(
       (!(dom as ExtendedElement)._component || component)
     ) {
       /* istanbul ignore if */ /* Browser quirk that can't be covered: https://github.com/developit/preact/commit/fd4f21f5c45dfd75151bd27b4c217d8003aa5eb9 */
-      if ((dom as ExtendedElement).nodeValue != vnode) {
-        ;(dom as ExtendedElement).nodeValue = String(vnode)
+      const text = String(vnode)
+      if ((dom as ExtendedElement).nodeValue !== text) {
+        ;(dom as ExtendedElement).nodeValue = text
       }
     } else {
       // it wasn't a Text node: replace it with one and recycle the old Element
@@ -262,8 +269,7 @@ function innerDiffNode(
 ) {
   let originalChildren = dom.childNodes,
     children = [],
-    keyed: Record<string, Element | undefined> = {},
-    keyedLen = 0,
+    keyed = new Map<string | number, Element>(),
     min = 0,
     len = originalChildren.length,
     childrenLen = 0,
@@ -282,8 +288,7 @@ function innerDiffNode(
         key = vlen && prevProps ? prevProps.key : null
 
       if (key != null) {
-        keyedLen++
-        keyed[key as string] = child as Element
+        keyed.set(key as string | number, child as Element)
       } else if (
         prevProps || // 拥有 prevProps 的进入 children，进入 children 后面才会被回收
         ((child as ExtendedElement).splitText !== undefined
@@ -306,11 +311,8 @@ function innerDiffNode(
         // attempt to find a node based on key matching
         let key = (vchild as ObjectVNode).key
         if (key != null) {
-          if (keyedLen && keyed[key] !== undefined) {
-            child = keyed[key]
-            keyed[key] = undefined
-            keyedLen--
-          }
+          child = keyed.get(key)
+          if (child) keyed.delete(key)
         }
         // attempt to pluck a node of the same type from the existing children
         else if (min < childrenLen) {
@@ -346,11 +348,7 @@ function innerDiffNode(
   }
 
   // remove unused keyed children:
-  if (keyedLen) {
-    for (let i in keyed)
-      if (keyed[i] !== undefined)
-        recollectNodeTree(keyed[i] as ExtendedElement, false)
-  }
+  keyed.forEach((node) => recollectNodeTree(node as ExtendedElement, false))
 
   // remove orphaned unkeyed children:
   while (min <= childrenLen) {
@@ -366,13 +364,8 @@ function innerDiffNode(
 export function recollectNodeTree(node: ExtendedElement, unmountOnly: boolean) {
   // If the node's VNode had a ref function, invoke it with null here.
   // (this is part of the React spec, and smart for unsetting references)
-  if (node.prevProps != null && node.prevProps.ref) {
-    if (typeof node.prevProps.ref === 'function') {
-      node.prevProps.ref(null)
-    } else if (node.prevProps.ref.current) {
-      node.prevProps.ref.current = null
-    }
-  }
+  const ref = node.prevProps?.ref
+  if (ref) applyRef(ref, null, node)
 
   if (unmountOnly === false || node.prevProps == null) {
     removeNode(node)
@@ -460,6 +453,12 @@ function diffAttributes(
         // update = true
       }
     }
+  }
+
+  // Set the input type first: the browser sanitizes values for the current type.
+  if (dom.nodeName === 'INPUT' && attrs?.type != null && attrs.type !== old.type) {
+    setAccessor(dom, 'type', old.type, attrs.type, isForeignObject || isSvgMode)
+    old.type = attrs.type
   }
 
   const selectValues = dom.nodeName === 'SELECT' && Array.isArray(attrs?.value)

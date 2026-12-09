@@ -224,7 +224,12 @@ export class Effect {
 
   constructor(effectFn: () => void) {
     this.effectFn = effectFn
-    this.run()
+    try {
+      this.run()
+    } catch (error) {
+      this.dispose()
+      throw error
+    }
   }
 
   run = (): void => {

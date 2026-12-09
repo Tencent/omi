@@ -35,6 +35,30 @@ describe('dom', () => {
     )
   })
 
+  it('preserves explicit false ARIA states on native elements', () => {
+    class AriaToggle extends Component {
+      render({ expanded }) {
+        return <button aria-expanded={expanded} disabled={expanded} />
+      }
+    }
+
+    const node = genNode()
+    define(node.name, AriaToggle)
+    const instance = render(<node.name expanded={false} />, parentElement)
+    const button = instance.shadowRoot.querySelector('button')
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect(button.disabled).toBe(false)
+
+    instance.props.expanded = true
+    instance.update()
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(button.disabled).toBe(true)
+
+    instance.props.expanded = undefined
+    instance.update()
+    expect(button.hasAttribute('aria-expanded')).toBe(false)
+  })
+
   it('createRef', () => {
     class Ele extends Component {
       myRef = createRef()
@@ -153,6 +177,26 @@ describe('dom', () => {
     expect(selected()).toEqual([])
   })
 
+  it('updates an existing text node when the numeric value has a different spelling', () => {
+    class TextProbe extends Component {
+      value = '01'
+      render() {
+        return <span>{this.value}</span>
+      }
+    }
+    define('numeric-text-probe', TextProbe)
+    const element = render(<numeric-text-probe />, parentElement)
+    const span = element.shadowRoot.querySelector('span')
+    const text = span.firstChild
+    expect(text.nodeValue).toBe('01')
+
+    element.value = 1
+    element.update()
+
+    expect(span.firstChild).toBe(text)
+    expect(text.nodeValue).toBe('1')
+  })
+
   it('string style', () => {
     class Ele extends Component {
       render(props) {
@@ -208,4 +252,33 @@ describe('dom', () => {
       '<div class="a" style="color: red;">a</div>',
     )
   })
+
+  it('applies an input type change before the controlled value', () => {
+    class SwitchingInput extends Component {
+      kind = 'number'
+      value = '17'
+
+      render() {
+        return <input value={this.value} type={this.kind} />
+      }
+    }
+
+    define('switching-input-type', SwitchingInput)
+    const wrapper = render(<switching-input-type />, parentElement)
+    const input = wrapper.shadowRoot.querySelector('input')
+    expect(input.value).toBe('17')
+
+    wrapper.kind = 'text'
+    wrapper.value = 'unlisted'
+    wrapper.update()
+    expect(input.type).toBe('text')
+    expect(input.value).toBe('unlisted')
+
+    wrapper.kind = 'number'
+    wrapper.value = '21'
+    wrapper.update()
+    expect(input.type).toBe('number')
+    expect(input.value).toBe('21')
+  })
+
 })

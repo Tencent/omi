@@ -57,6 +57,18 @@ describe('o-suspense', () => {
     expect(el.state).toBe('resolve')
   })
 
+  it('passes empty results to customRender after its tasks are cleared', async () => {
+    const customRender = jest.fn(() => null)
+    mount({ imports: [Promise.resolve('loaded')], customRender })
+    await tick()
+    expect(customRender).toHaveBeenLastCalledWith(['loaded'])
+
+    el.props.imports = []
+    el.receiveProps()
+    expect(el.state).toBe('resolve')
+    expect(customRender).toHaveBeenLastCalledWith([])
+  })
+
   it('should render the pending slot before the imports settle', async () => {
     let resolveImport
     const pending = new Promise((resolve) => {
