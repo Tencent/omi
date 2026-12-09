@@ -166,6 +166,8 @@ const deepUnwrap = (val: any): any => {
   if (isReactive(val)) val = toRaw(val);
   if (Array.isArray(val)) return val.map(deepUnwrap);
   if (val && typeof val === 'object') {
+    const prototype = Object.getPrototypeOf(val);
+    if (prototype !== Object.prototype && prototype !== null) return val;
     const obj: Record<string, any> = {};
     for (const k in val) obj[k] = deepUnwrap(val[k]);
     return obj;
