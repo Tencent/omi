@@ -34,11 +34,12 @@ describe('Router', () => {
       renderTo: '#app'
     })
     router.push('/first')
+    const { pathname } = window.location
+    const historyLength = history.length
     router.replace('/second')
     expect(window.location.hash).toBe('#/second')
-    // 测试历史记录长度不会增加
-    router.back()
-    expect(window.location.hash).not.toBe('#/first')
+    expect(window.location.pathname).toBe(pathname)
+    expect(history.length).toBe(historyLength)
   })
 
   test('should extract route parameters', () => {
