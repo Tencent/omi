@@ -56,6 +56,38 @@ describe('key', () => {
     )
   })
 
+  it('keeps numeric and string keys distinct when reordering', () => {
+    class KeyTypes extends Component {
+      reverse = false
+      render() {
+        const entries = [
+          [1, 'number'],
+          ['1', 'string'],
+        ]
+        return (
+          <ul>
+            {(this.reverse ? entries.reverse() : entries).map(
+              ([key, label]) => (
+                <li key={key}>{label}</li>
+              ),
+            )}
+          </ul>
+        )
+      }
+    }
+    define('key-kind-probe', KeyTypes)
+    const el = render(<key-kind-probe />, parentElement)
+    const [first, second] = el.shadowRoot.querySelectorAll('li')
+    el.reverse = true
+    el.update()
+
+    const moved = Array.from(el.shadowRoot.querySelectorAll('li'))
+    expect(moved).toHaveLength(2)
+    expect(moved[0]).toBe(second)
+    expect(moved[1]).toBe(first)
+    expect(moved.map((node) => node.textContent)).toEqual(['string', 'number'])
+  })
+
   it('remove', () => {
     class Ele extends Component {
       like = [

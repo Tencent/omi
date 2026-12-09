@@ -12,14 +12,20 @@
 
 import { FormAssociatedComponent } from '../component'
 
+const formDataListeners = new WeakMap<FormAssociatedComponent, (event: FormDataEvent) => void>()
+
 export default {
   define: (cls: typeof FormAssociatedComponent) => {
     cls.prototype.formAssociatedCallback = function (form) {
-      this._form = form
-      if (this._form) {
-        // 当组件被添加到表单元素内部时，监听 formdata 事件
-        this._form.addEventListener('formdata', this.handleFormData.bind(this))
+      if (this._form === form) return
+      let listener = formDataListeners.get(this)
+      if (!listener) {
+        listener = (event) => this.handleFormData(event)
+        formDataListeners.set(this, listener)
       }
+      this._form?.removeEventListener('formdata', listener)
+      this._form = form
+      form?.addEventListener('formdata', listener)
     }
     // cls.prototype.formDisabledCallback = function() {
     // 	//  禁用 input 元素

@@ -68,6 +68,7 @@ define(
         }
       }
       if (tasks.length === 0) {
+        this.results = []
         this.state = 'resolve'
         this.update()
       } else {
