@@ -528,3 +528,30 @@ describe('attrs to props', () => {
   //   expect(el.shadowRoot.innerHTML).toBe('<div>5</div>')
   // })
 })
+
+it('reflects changes to existing native child nodes on update', () => {
+  define(
+    'native-child-update-fixture',
+    class extends Component {
+      render(props) {
+        return <div>{props.children}</div>
+      }
+    },
+  )
+
+  const element = document.createElement('native-child-update-fixture')
+  element.innerHTML = '<span class="before">old</span>'
+  document.body.appendChild(element)
+
+  try {
+    const child = element.firstElementChild
+    child.firstChild.data = 'new'
+    child.className = 'after'
+    child.append(document.createElement('b'))
+    element.update()
+
+    expect(element.shadowRoot.innerHTML).toBe('<div><span class="after">new<b></b></span></div>')
+  } finally {
+    element.remove()
+  }
+})
