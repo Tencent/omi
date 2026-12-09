@@ -742,6 +742,33 @@ describe('Advanced Features and Edge Cases', () => {
 })
 
 describe('error recovery', () => {
+  it('clears pending subscribers when a batched effect throws', () => {
+    const value = signal(0)
+    const other = signal(0)
+    const observed = []
+    const unrelated = jest.fn()
+
+    const stop = effect(() => {
+      const current = value.value
+      if (current === 1) throw new Error('once')
+      observed.push(current)
+    })
+    const stopOther = effect(() => unrelated(other.value))
+
+    try {
+      expect(() => batch(() => {
+        value.value = 1
+        other.value = 1
+      })).toThrow('once')
+      batch(() => { value.value = 2 })
+      expect(observed).toEqual([0, 2])
+      expect(unrelated.mock.calls).toEqual([[0]])
+    } finally {
+      stop()
+      stopOther()
+    }
+  })
+
   it('should keep tracking dependencies after a subscriber throws', () => {
     const testSignal = signal(1)
     let shouldThrow = true
