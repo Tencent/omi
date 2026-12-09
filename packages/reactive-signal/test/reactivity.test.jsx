@@ -8,6 +8,20 @@ describe('signal', () => {
   })
 
 
+  it('does not notify again for NaN and preserves signed zero changes', () => {
+    const value = signal(NaN)
+    const seen = []
+    const dispose = effect(() => seen.push(value.value))
+    try {
+      value.value = NaN
+      value.value = 0
+      value.value = -0
+      expect(seen).toEqual([NaN, 0, -0])
+    } finally {
+      dispose()
+    }
+  })
+
   it('should update the value correctly', () => {
     const testSignal = signal(10)
     testSignal.value = 20
@@ -16,6 +30,21 @@ describe('signal', () => {
 })
 
 describe('computed', () => {
+  it('uses the same equality rules for computed results', () => {
+    const source = signal(1)
+    const value = computed(() => source.value < 3 ? NaN : source.value === 3 ? 0 : -0)
+    const seen = []
+    const dispose = effect(() => seen.push(value.value))
+    try {
+      source.value = 2
+      source.value = 3
+      source.value = 4
+      expect(seen).toEqual([NaN, 0, -0])
+    } finally {
+      dispose()
+    }
+  })
+
   it('should compute the correct value', () => {
     const testSignal = signal(10)
     const computedSignal = computed(() => testSignal.value * 2)

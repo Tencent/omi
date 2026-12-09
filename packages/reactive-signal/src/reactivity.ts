@@ -58,7 +58,7 @@ export class Signal<T> {
 
   set value(newValue: T) {
     // 修改前也有 hook？
-    if (newValue !== this._value) {
+    if (!Object.is(newValue, this._value)) {
       this._value = newValue
       this.update()
     }
@@ -172,7 +172,7 @@ export class Computed<T> {
 
   private recompute = (): void => {
     const newValue = this.compute()
-    if (newValue !== this._value) {
+    if (!Object.is(newValue, this._value)) {
       this._value = newValue
       this.notify()
       this.depsComponents.forEach(
