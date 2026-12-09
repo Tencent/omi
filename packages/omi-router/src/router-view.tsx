@@ -93,8 +93,9 @@ export class RouterView extends Component<Props> {
   }
 
   push(path: string) {
-    history.pushState({}, '', this.isHashMode ? `#${path}` : path)
-    this.matchAndRender(path)
+    this.matchAndRender(path, () => {
+      history.pushState({}, '', this.isHashMode ? `#${path}` : path)
+    })
   }
 
   replace(path: string) {
@@ -114,11 +115,12 @@ export class RouterView extends Component<Props> {
     history.forward()
   }
 
-  private matchAndRender(path: string) {
+  private matchAndRender(path: string, commitLocation?: () => void) {
     for (const route of this.routes) {
       const match = route.regex?.exec(path)
       if (match) {
         if (route.redirect) {
+          commitLocation?.()
           if (this.isHashMode) {
             window.location.hash = route.redirect
           } else {
@@ -145,6 +147,7 @@ export class RouterView extends Component<Props> {
             return
           }
         }
+        commitLocation?.()
         this.currentRoute = route
         // 解析路径参数
         this.params = {}
@@ -165,9 +168,10 @@ export class RouterView extends Component<Props> {
           this.afterEachCallback({ path }, { path: window.location.pathname })
         }
         this.update()
-        break
+        return
       }
     }
+    commitLocation?.()
   }
 
   render() {
