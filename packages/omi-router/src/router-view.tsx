@@ -134,7 +134,7 @@ export class RouterView extends Component<Props> {
           } else if (typeof shouldProceed === 'string') {
             this.push(shouldProceed)
             return
-          } else if (typeof shouldProceed === 'object') {
+          } else if (shouldProceed !== null && typeof shouldProceed === 'object') {
             this.push(shouldProceed.path)
             return
           }
