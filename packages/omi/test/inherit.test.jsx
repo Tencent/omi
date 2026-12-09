@@ -78,6 +78,36 @@ describe('inherit', () => {
     )
   })
 
+  it('rerenders when an inherited DOM attribute changes', () => {
+    class Base extends Component {
+      static props = {
+        baseLabel: { type: String, default: 'base' },
+      }
+    }
+    class Child extends Base {
+      static props = {
+        childLabel: { type: String, default: 'child' },
+      }
+      render({ baseLabel, childLabel }) {
+        return (
+          <div>
+            {baseLabel}:{childLabel}
+          </div>
+        )
+      }
+    }
+
+    define('inherited-attribute-test', Child)
+    const el = document.createElement('inherited-attribute-test')
+    parentElement.appendChild(el)
+
+    expect(el.shadowRoot.textContent).toBe('base:child')
+    el.setAttribute('base-label', 'updated')
+    expect(el.shadowRoot.textContent).toBe('updated:child')
+    el.removeAttribute('base-label')
+    expect(el.shadowRoot.textContent).toBe('base:child')
+  })
+
   it('render inherited props default value', () => {
     class Animal extends Component {
       static props = {
