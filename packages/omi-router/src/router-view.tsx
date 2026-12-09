@@ -55,14 +55,12 @@ export class RouterView extends Component<Props> {
 
     this.routes = this.props.routes.map((route) => {
       const keys: Key[] = []
-      if (route.render) {
-        route.render = route.render.bind(this)
-      }
+      const render = route.render?.bind(this)
       if (route.path === '*') {
-        return { ...route, regex: /(.*)/ }
+        return { ...route, render, regex: /(.*)/ }
       }
       const regex = pathToRegexp(route.path, keys)
-      return { ...route, keys, regex }
+      return { ...route, render, keys, regex }
     })
 
     window.onpopstate = (event) => {
