@@ -85,6 +85,28 @@ function syncFunctionAttrs(
   })
 }
 
+function syncEventListeners(component: OmiComponent) {
+  const { elRef, eventHandlers, omiEvents } = component
+  if (!elRef) return
+
+  const activeNames = new Set(omiEvents.map(kebabToCamel))
+  eventHandlers.forEach((handler, name) => {
+    if (activeNames.has(name)) return
+    elRef.removeEventListener(name, handler)
+    eventHandlers.delete(name)
+  })
+
+  omiEvents.forEach((eventName) => {
+    const camelName = kebabToCamel(eventName)
+    const kebabName = camelToKebab(eventName)
+    if (eventHandlers.has(camelName) || (!isKebabCase(kebabName) && eventName !== kebabName)) return
+
+    const handler = (event: Event) => component.$emit(kebabName, event)
+    eventHandlers.set(camelName, handler)
+    elRef.addEventListener(camelName, handler)
+  })
+}
+
 // ============ 主函数 ============
 /**
  * 将 Omi Web Component 转换为 Vue 2 组件
@@ -138,6 +160,12 @@ export function omiVue2ify(
       },
     },
 
+    watch: {
+      omiEvents(this: OmiComponent) {
+        syncEventListeners(this)
+      },
+    },
+
     mounted(this: OmiComponent) {
       const elRef = (this.$refs.elRef as HTMLElement) || null
 
@@ -148,22 +176,7 @@ export function omiVue2ify(
 
       this.elRef = elRef
 
-      // 设置事件监听器
-      this.omiEvents.forEach((eventName: string) => {
-        const camelEventName = kebabToCamel(eventName)
-        const kebabEventName = camelToKebab(eventName)
-
-        if (!isKebabCase(kebabEventName) && eventName !== kebabEventName) {
-          return
-        }
-
-        const handler = (e: Event) => {
-          this.$emit(kebabEventName, e)
-        }
-
-        this.eventHandlers.set(camelEventName, handler)
-        elRef.addEventListener(camelEventName, handler)
-      })
+      syncEventListeners(this)
 
       // 设置函数属性和对象属性
       const { objectAttrs, functionAttrs } = processAttrs(this.$attrs)
