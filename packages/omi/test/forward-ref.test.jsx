@@ -18,6 +18,32 @@ describe('forwatrd-ref', () => {
     parentElement = null
   })
 
+  it('keeps an object ref pointing to a keyed replacement', () => {
+    const ref = createRef()
+    class KeyedInput extends Component {
+      inputKey = 'first'
+      render() {
+        return (
+          <div>{this.inputKey && <input key={this.inputKey} ref={ref} />}</div>
+        )
+      }
+    }
+    define('keyed-ref-probe', KeyedInput)
+    const element = render(<keyed-ref-probe />, parentElement)
+    const oldInput = ref.current
+    expect(oldInput).toBe(element.shadowRoot.querySelector('input'))
+
+    element.inputKey = 'second'
+    element.update()
+    const newInput = element.shadowRoot.querySelector('input')
+    expect(newInput).not.toBe(oldInput)
+    expect(ref.current).toBe(newInput)
+
+    element.inputKey = null
+    element.update()
+    expect(ref.current).toBeNull()
+  })
+
   it('auto forwatrd-ref', () => {
     class Parent extends Component {
       render() {
