@@ -1,4 +1,4 @@
-import { define, render, Component, h, tag } from '@/index'
+import { define, render, Component, h, tag, bind } from '@/index'
 
 import { genNode } from './gen-node'
 
@@ -58,6 +58,28 @@ describe('event', () => {
     render(<app.name />, parentElement)
 
     expect(result).toBe(1)
+  })
+
+  it('binds methods to instances even after the prototype method is read', () => {
+    class Counter {
+      count = 0
+
+      increment() {
+        return ++this.count
+      }
+    }
+
+    const descriptor = Object.getOwnPropertyDescriptor(Counter.prototype, 'increment')
+    Object.defineProperty(Counter.prototype, 'increment', bind(Counter.prototype, 'increment', descriptor))
+    expect(typeof Counter.prototype.increment).toBe('function')
+    const first = new Counter()
+    const second = new Counter()
+    const runFirst = first.increment
+    const runSecond = second.increment
+
+    expect(runFirst()).toBe(1)
+    expect(runSecond()).toBe(1)
+    expect(runFirst()).toBe(2)
   })
 
   it('click fire', () => {
