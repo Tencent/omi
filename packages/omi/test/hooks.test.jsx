@@ -78,6 +78,37 @@ describe('forwardRef hook', () => {
     })
   })
 
+  it('forwards the replacement input ref during reconnection', () => {
+    const Leaf = class extends Component {
+      render() {
+        return <input ref={this.ref} />
+      }
+    }
+    const Host = class extends Component {
+      render() {
+        return <reconnecting-ref-leaf />
+      }
+    }
+    customElements.define('reconnecting-ref-leaf', Leaf)
+    customElements.define('reconnecting-ref-host', Host)
+    const host = document.createElement('reconnecting-ref-host')
+    const ref = { current: null }
+    host.props.ref = ref
+    const input = () => host.shadowRoot.querySelector('reconnecting-ref-leaf').shadowRoot.querySelector('input')
+
+    try {
+      document.body.appendChild(host)
+      const first = input()
+      expect(ref.current).toBe(first)
+      host.remove()
+      document.body.appendChild(host)
+      expect(input()).not.toBe(first)
+      expect(ref.current).toBe(input())
+    } finally {
+      host.remove()
+    }
+  })
+
   describe('ref forwarding behavior', () => {
     it('should forward ref from props when refAttached event occurs', () => {
       const mockComponent = {

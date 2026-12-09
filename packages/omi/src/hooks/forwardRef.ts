@@ -19,6 +19,11 @@
 
 import { type Component, type Ref } from '../component'
 
+export function attachForwardRefListener(self: Component) {
+  // @ts-ignore
+  self.addEventListener('refAttached', self._onRefAttached)
+}
+
 export default {
   /**
    * 为组件实例动态添加ref属性
@@ -62,8 +67,7 @@ export default {
         if (self.props.ref) self.props.ref.current = ref
       }
     }
-    // @ts-ignore
-    self.addEventListener('refAttached', self._onRefAttached)
+    attachForwardRefListener(self)
   },
   disconnected: (self: Component) => {
     // @ts-ignore

@@ -18,7 +18,7 @@ import { ObjectVNode, VNode, createElement } from './vdom'
 import { setActiveComponent, clearActiveComponent } from 'reactive-signal'
 import { options } from './options'
 import { define } from './define'
-import forwardRef from './hooks/forwardRef'
+import forwardRef, { attachForwardRefListener } from './hooks/forwardRef'
 
 let id = 0
 
@@ -373,6 +373,7 @@ export class Component<State = any> extends HTMLElement {
   }
 
   connectedCallback(): void {
+    attachForwardRefListener(this)
     this.injectObject()
     this.attrsToProps()
     this.install()
