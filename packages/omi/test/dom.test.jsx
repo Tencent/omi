@@ -35,6 +35,16 @@ describe('dom', () => {
     )
   })
 
+  it('keeps unitless values for hyphenated inline style properties', () => {
+    const element = render(
+      <div style={{ 'line-height': 1.5, 'font-weight': 400, 'margin-top': 12 }} />,
+      parentElement,
+    )
+    expect(element.style.lineHeight).toBe('1.5')
+    expect(element.style.fontWeight).toBe('400')
+    expect(element.style.marginTop).toBe('12px')
+  })
+
   it('preserves explicit false ARIA states on native elements', () => {
     class AriaToggle extends Component {
       render({ expanded }) {

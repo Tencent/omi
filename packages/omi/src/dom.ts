@@ -214,7 +214,7 @@ function setStyle(
     style.setProperty(key, value == null ? '' : value.toString())
   } else if (value == null) {
     ;(style as any)[key] = ''
-  } else if (typeof value != 'number' || IS_NON_DIMENSIONAL.test(key)) {
+  } else if (typeof value != 'number' || IS_NON_DIMENSIONAL.test(camelCase(key))) {
     ;(style as any)[key] = value.toString()
   } else {
     ;(style as any)[key] = value + 'px'
