@@ -205,6 +205,12 @@ function idiff(
       props[a[i].name] = a[i].value
   }
 
+  // Raw HTML has no VNodes to reconcile when its value has not changed.
+  const keepRawChildren =
+    props.unsafeHTML &&
+    props.unsafeHTML === vnode.attributes?.unsafeHTML &&
+    !vchildren?.length
+
   // Optimization: fast-path for elements containing a single TextNode:
   if (
     !hydrating &&
@@ -220,7 +226,7 @@ function idiff(
     }
   }
   // otherwise, if there are existing or new children, diff them:
-  else if ((vchildren && vchildren.length) || fc != null) {
+  else if (!keepRawChildren && ((vchildren && vchildren.length) || fc != null)) {
     if (
       !(
         ((out as ExtendedElement).constructor as typeof Component).is ==
