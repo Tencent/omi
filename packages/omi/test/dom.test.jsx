@@ -59,6 +59,41 @@ describe('dom', () => {
     expect(button.hasAttribute('aria-expanded')).toBe(false)
   })
 
+  it('preserves explicit translation choices and inherits when omitted', () => {
+    class Translatable extends Component {
+      translateValue = false
+
+      render() {
+        return (
+          <div translate="yes">
+            <span translate={this.translateValue}>Product</span>
+          </div>
+        )
+      }
+    }
+
+    const node = genNode()
+    define(node.name, Translatable)
+    const instance = render(<node.name />, parentElement)
+    const label = instance.shadowRoot.querySelector('span')
+    expect(label.getAttribute('translate')).toBe('no')
+    expect(label.translate).toBe(false)
+
+    instance.translateValue = 'no'
+    instance.update()
+    expect(label.translate).toBe(false)
+
+    instance.translateValue = true
+    instance.update()
+    expect(label.getAttribute('translate')).toBe('yes')
+    expect(label.translate).toBe(true)
+
+    instance.translateValue = undefined
+    instance.update()
+    expect(label.hasAttribute('translate')).toBe(false)
+    expect(label.translate).toBe(true)
+  })
+
   it('createRef', () => {
     class Ele extends Component {
       myRef = createRef()
