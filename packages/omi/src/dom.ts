@@ -133,7 +133,11 @@ export function setAccessor(
     try {
       node[name] = value == null ? '' : value
     } catch (e) {}
-    if ((value == null || value === false) && name != 'spellcheck')
+    // Removing draggable restores the browser default, which is true for links and images.
+    if (
+      (value == null || (value === false && name !== 'draggable')) &&
+      name !== 'spellcheck'
+    )
       node.removeAttribute(name)
   } else {
     let ns = isSvg && name !== (name = name.replace(/^xlink:?/, ''))

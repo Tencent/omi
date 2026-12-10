@@ -59,6 +59,36 @@ describe('dom', () => {
     expect(button.hasAttribute('aria-expanded')).toBe(false)
   })
 
+  it('preserves a disabled drag state on links and restores their default when omitted', () => {
+    class DragLink extends Component {
+      draggableValue = false
+
+      render() {
+        return <a href="/document" draggable={this.draggableValue}>Document</a>
+      }
+    }
+
+    const node = genNode()
+    define(node.name, DragLink)
+    const instance = render(<node.name />, parentElement)
+    const link = instance.shadowRoot.querySelector('a')
+    expect(link.getAttribute('draggable')).toBe('false')
+    expect(link.draggable).toBe(false)
+
+    instance.draggableValue = true
+    instance.update()
+    expect(link.draggable).toBe(true)
+
+    instance.draggableValue = false
+    instance.update()
+    expect(link.draggable).toBe(false)
+
+    instance.draggableValue = undefined
+    instance.update()
+    expect(link.hasAttribute('draggable')).toBe(false)
+    expect(link.draggable).toBe(true)
+  })
+
   it('createRef', () => {
     class Ele extends Component {
       myRef = createRef()
