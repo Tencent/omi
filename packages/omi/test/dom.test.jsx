@@ -98,6 +98,37 @@ describe('dom', () => {
     )
   })
 
+  it('keeps unchanged raw HTML when other properties update', () => {
+    class RawHtml extends Component {
+      content = '<span>first</span>'
+      label = 'before'
+
+      render() {
+        return <div title={this.label} unsafeHTML={this.content} />
+      }
+    }
+
+    const node = genNode()
+    define(node.name, RawHtml)
+    const instance = render(<node.name />, parentElement)
+    const container = instance.shadowRoot.querySelector('div')
+    const content = container.firstChild
+    expect(content.textContent).toBe('first')
+
+    instance.label = 'after'
+    instance.update()
+    expect(container.title).toBe('after')
+    expect(container.firstChild).toBe(content)
+
+    instance.content = '<span>second</span>'
+    instance.update()
+    expect(container.textContent).toBe('second')
+
+    instance.content = undefined
+    instance.update()
+    expect(container.childNodes).toHaveLength(0)
+  })
+
   it('form', () => {
     class Ele extends Component {
       state = {
