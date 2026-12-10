@@ -118,6 +118,13 @@ export function setAccessor(
     } else if (typeof value !== 'function') {
       node.setAttributeNS(xmlNamespace, name, value)
     }
+  } else if (!isSvg && name === 'translate') {
+    if (value == null) {
+      node.removeAttribute(name)
+    } else if (typeof value !== 'function') {
+      const translate = typeof value === 'boolean' ? (value ? 'yes' : 'no') : value
+      node.setAttribute(name, translate)
+    }
   } else if (node.nodeName === 'INPUT' && name === 'value') {
     ;(node as HTMLInputElement).value = value == null ? '' : value
   } else if (
