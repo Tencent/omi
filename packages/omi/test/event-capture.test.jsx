@@ -4,6 +4,8 @@ import { genNode } from './gen-node'
 
 describe.each([
   ['click', 'onClick'],
+  ['gotpointercapture', 'onGotPointerCapture'],
+  ['lostpointercapture', 'onLostPointerCapture'],
   ['compositionstart', 'onCompositionStart'],
   ['MyEvent', 'onMyEvent'],
 ])('%s event phases', (eventName, propName) => {

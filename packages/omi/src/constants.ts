@@ -5,6 +5,8 @@ export const DOM_EVENT_MAP = {
   oncompositionupdate: 1,
   onfocusin: 1,
   onfocusout: 1,
+  ongotpointercapture: 1,
+  onlostpointercapture: 1,
   onscrollend: 1,
   ontouchcancel: 1,
   ontouchend: 1,
@@ -19,6 +21,8 @@ export type EventTypes =
   | 'oncompositionupdate'
   | 'onfocusin'
   | 'onfocusout'
+  | 'ongotpointercapture'
+  | 'onlostpointercapture'
   | 'onscrollend'
   | 'ontouchcancel'
   | 'ontouchend'

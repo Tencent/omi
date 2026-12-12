@@ -187,7 +187,11 @@ function eventProxyCapture(e: Event) {
 }
 
 function bindEvent(node: ExtendedElement, name: string, value: any, old: any) {
-  let useCapture = name !== (name = name.replace(/Capture$/, ''))
+  const useCapture =
+    name.endsWith('Capture') &&
+    name !== 'onGotPointerCapture' &&
+    name !== 'onLostPointerCapture'
+  if (useCapture) name = name.slice(0, -'Capture'.length)
   let nameLower = name.toLowerCase()
   name = (
     DOM_EVENT_MAP[nameLower as EventTypes] || nameLower in node
