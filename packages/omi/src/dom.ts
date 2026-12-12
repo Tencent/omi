@@ -122,6 +122,7 @@ export function setAccessor(
     ;(node as HTMLInputElement).value = value == null ? '' : value
   } else if (
     name !== 'list' &&
+    (name !== 'form' || node.localName.includes('-')) &&
     name !== 'type' &&
     name !== 'css' &&
     !isSvg &&
