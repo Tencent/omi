@@ -346,8 +346,11 @@
     var uniqueSheets = unique(sheets)
     var removedSheets = diff(oldUniqueSheets, uniqueSheets)
     removedSheets.forEach(function (sheet) {
-      removeNode(getAdopterByLocation(sheet, self))
-      removeAdopterLocation(sheet, self)
+      var adopter = getAdopterByLocation(sheet, self)
+      if (adopter) {
+        if (adopter.parentNode) removeNode(adopter)
+        removeAdopterLocation(sheet, self)
+      }
     })
     $uniqueSheets.set(self, uniqueSheets)
     if (self.isConnected() && uniqueSheets.length > 0) {
