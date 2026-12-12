@@ -59,6 +59,36 @@ describe('dom', () => {
     expect(button.hasAttribute('aria-expanded')).toBe(false)
   })
 
+  it('updates the form owner of a button rendered outside the form', () => {
+    class ExternalSubmit extends Component {
+      render({ owner }) {
+        return (
+          <div>
+            <form id="first" />
+            <form id="second" />
+            <button form={owner}>Submit</button>
+          </div>
+        )
+      }
+    }
+
+    const node = genNode()
+    define(node.name, ExternalSubmit)
+    const instance = render(<node.name owner="first" />, parentElement)
+    const root = instance.shadowRoot
+    const button = root.querySelector('button')
+    expect(button.form).toBe(root.getElementById('first'))
+
+    instance.props.owner = 'second'
+    instance.update()
+    expect(button.form).toBe(root.getElementById('second'))
+
+    instance.props.owner = undefined
+    instance.update()
+    expect(button.hasAttribute('form')).toBe(false)
+    expect(button.form).toBeNull()
+  })
+
   it('createRef', () => {
     class Ele extends Component {
       myRef = createRef()
