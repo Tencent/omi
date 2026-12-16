@@ -355,8 +355,13 @@ export function convertNodeListToVNodes(
         }
 
         // 转换元素属性
+        const isCustomElement = element.localName.includes('-')
         Array.from(element.attributes).forEach((attr) => {
-          attributes[camelCase(attr.name)] = attr.value
+          const name =
+            !isCustomElement && /^(data|aria)-/.test(attr.name)
+              ? attr.name
+              : camelCase(attr.name)
+          attributes[name] = attr.value
         })
 
         // 递归处理子节点

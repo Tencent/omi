@@ -59,6 +59,25 @@ describe('dom', () => {
     expect(button.hasAttribute('aria-expanded')).toBe(false)
   })
 
+  it('preserves data and ARIA attributes on native children', () => {
+    class Actions extends Component {
+      render({ children }) {
+        return <div>{children}</div>
+      }
+    }
+
+    const node = genNode()
+    define(node.name, Actions)
+    const host = document.createElement(node.name)
+    host.innerHTML =
+      '<span id="caption">Save</span><button data-action-id="save" aria-labelledby="caption"></button>'
+    parentElement.appendChild(host)
+
+    const button = host.shadowRoot.querySelector('button')
+    expect(button.dataset.actionId).toBe('save')
+    expect(button.getAttribute('aria-labelledby')).toBe('caption')
+  })
+
   it('createRef', () => {
     class Ele extends Component {
       myRef = createRef()
