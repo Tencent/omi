@@ -224,6 +224,30 @@ describe('dom', () => {
     )
   })
 
+  it('applies range limits before the controlled value', () => {
+    class RangeInput extends Component {
+      value = 150
+      min = 0
+      max = 200
+
+      render() {
+        return (
+          <input value={this.value} type="range" min={this.min} max={this.max} />
+        )
+      }
+    }
+
+    define('controlled-range-input', RangeInput)
+    const wrapper = render(<controlled-range-input />, parentElement)
+    const input = wrapper.shadowRoot.querySelector('input')
+    expect(input.value).toBe('150')
+
+    wrapper.value = -50
+    wrapper.min = -100
+    wrapper.update()
+    expect(input.value).toBe('-50')
+  })
+
   it('applies an input type change before the controlled value', () => {
     class SwitchingInput extends Component {
       kind = 'number'
