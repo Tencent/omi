@@ -461,6 +461,16 @@ function diffAttributes(
     old.type = attrs.type
   }
 
+  // A range input clamps and rounds its value against the current bounds and step.
+  if (dom.nodeName === 'INPUT' && dom.type === 'range' && attrs?.value != null) {
+    for (const key of ['min', 'max', 'step']) {
+      if (attrs[key] != null && attrs[key] !== old[key]) {
+        setAccessor(dom, key, old[key], attrs[key], isForeignObject || isSvgMode)
+        old[key] = attrs[key]
+      }
+    }
+  }
+
   // add new & update changed attributes
   for (name in attrs) {
     if (isComponent && typeof attrs[name] === 'object' && name !== 'ref') {
