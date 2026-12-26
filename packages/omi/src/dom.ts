@@ -118,6 +118,14 @@ export function setAccessor(
     } else if (typeof value !== 'function') {
       node.setAttributeNS(xmlNamespace, name, value)
     }
+  } else if (
+    value === false &&
+    (name === 'contentEditable' || name === 'contenteditable') &&
+    !isSvg &&
+    !node.nodeName.includes('-')
+  ) {
+    // Removing the attribute would inherit editability from the parent.
+    node.setAttribute('contenteditable', 'false')
   } else if (node.nodeName === 'INPUT' && name === 'value') {
     ;(node as HTMLInputElement).value = value == null ? '' : value
   } else if (

@@ -35,6 +35,33 @@ describe('dom', () => {
     )
   })
 
+  it('keeps explicit false on a child of an editable element', () => {
+    class Editor extends Component {
+      render({ editable }) {
+        return (
+          <div contentEditable="true">
+            <span contentEditable={editable}>label</span>
+            <span contenteditable={editable}>value</span>
+          </div>
+        )
+      }
+    }
+
+    const node = genNode()
+    define(node.name, Editor)
+    const editor = render(<node.name editable={false} />, parentElement)
+    const children = editor.shadowRoot.querySelectorAll('span')
+    for (const value of [false, true, false, undefined]) {
+      editor.props.editable = value
+      editor.update()
+      for (const child of children) {
+        expect(child.getAttribute('contenteditable')).toBe(
+          value === undefined ? null : String(value),
+        )
+      }
+    }
+  })
+
   it('preserves explicit false ARIA states on native elements', () => {
     class AriaToggle extends Component {
       render({ expanded }) {
