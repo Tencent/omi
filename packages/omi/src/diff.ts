@@ -280,6 +280,8 @@ function innerDiffNode(
     vchild,
     child
 
+  let nextByType: Map<ObjectVNode['nodeName'] | null, number> | undefined
+
   // Build up a map of keyed children and an Array of unkeyed children:
   if (len !== 0) {
     for (let i = 0; i < len; i++) {
@@ -316,7 +318,11 @@ function innerDiffNode(
         }
         // attempt to pluck a node of the same type from the existing children
         else if (min < childrenLen) {
-          for (j = min; j < childrenLen; j++) {
+          // A rejected sibling cannot match a later child of the same type.
+          // Keep the ordered case allocation-free and only index after a scan.
+          const type = typeof vchild === 'object' ? vchild.nodeName : null
+          const start = Math.max(min, nextByType?.get(type) ?? min)
+          for (j = start; j < childrenLen; j++) {
             if (
               children[j] !== undefined &&
               isSameNodeType((c = children[j] as ExtendedElement), vchild)
@@ -327,6 +333,10 @@ function innerDiffNode(
               if (j === min) min++
               break
             }
+          }
+          if (j > min) {
+            nextByType ??= new Map()
+            nextByType.set(type, j + 1)
           }
         }
       }
