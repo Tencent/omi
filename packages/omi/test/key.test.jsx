@@ -1,5 +1,6 @@
 import { define, render, Component, h, tag } from '@/index'
 
+import * as utils from '@/utils'
 import { genNode } from './gen-node'
 
 describe('key', () => {
@@ -17,6 +18,43 @@ describe('key', () => {
   afterAll(() => {
     parentElement.parentNode.removeChild(parentElement)
     parentElement = null
+  })
+
+  it('reuses unkeyed siblings in order without repeatedly scanning other types', () => {
+    const count = 40
+    class Rows extends Component {
+      reverse = false
+      render() {
+        const labels = Array.from({ length: count }, () => <span />)
+        const editors = Array.from({ length: count }, () => <input />)
+        const groups = this.reverse ? [editors, labels] : [labels, editors]
+        return (
+          <div>
+            {groups[0]}
+            <b key="fixed" />
+            {groups[1]}
+          </div>
+        )
+      }
+    }
+    const node = genNode()
+    define(node.name, Rows)
+    const el = render(<node.name />, parentElement)
+    const before = Array.from(el.shadowRoot.querySelectorAll('input'))
+    before[0].value = 'draft'
+    const fixed = el.shadowRoot.querySelector('b')
+    const match = jest.spyOn(utils, 'isSameNodeType')
+    try {
+      el.reverse = true
+      el.update()
+      const children = el.shadowRoot.firstChild.children
+      expect(children[count]).toBe(fixed)
+      expect(children[0].value).toBe('draft')
+      before.forEach((input, i) => expect(children[i]).toBe(input))
+      expect(match.mock.calls.length).toBeLessThanOrEqual(4 * count)
+    } finally {
+      match.mockRestore()
+    }
   })
 
   it('base', () => {
